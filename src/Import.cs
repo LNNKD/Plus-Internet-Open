@@ -26,6 +26,9 @@ public class Feed {
     public DateTime Updated {get;set;}
     public int Skipped {get;set;}
     public bool SendHwid {get;set;}
+    public string Alias {get;set;}
+    public string ProviderTitle {get;set;}
+    internal string Title {get{return Alias??ProviderTitle??Name??"Подписка";}}
 }
 public sealed class SubscriptionError:Exception {
     public SubscriptionError(string message):base(message){}
@@ -34,6 +37,22 @@ public class Import {
     public const string NeedId="Провайдер требует HWID. Включите его для этой подписки и повторите загрузку.";
     public const string LimitReached="Провайдер сообщил, что лимит устройств исчерпан. Проверьте устройства в личном кабинете провайдера.";
     public const string Refused="Провайдер не принял HWID или не поддерживает этот клиент. Уточните совместимость у провайдера.";
+    internal static string CleanTitle(string text){
+        string v=Regex.Replace(text??"", @"[\p{Cc}\p{Cf}]"," ").Trim();
+        if(v.Length==0||v.Contains("://"))return null;
+        return new System.Globalization.StringInfo(v).LengthInTextElements>64?
+            new System.Globalization.StringInfo(v).SubstringByTextElements(0,64):v;
+    }
+    static string ReadTitle(HttpResponseMessage response){
+        IEnumerable<string> values;
+        if(!response.Headers.TryGetValues("profile-title",out values))return null;
+        try{
+            var raw=values.First().Trim();
+            if(raw.StartsWith("base64:",StringComparison.OrdinalIgnoreCase))raw=B64(raw.Substring(7));
+            else raw=Uri.UnescapeDataString(raw);
+            return CleanTitle(raw);
+        }catch{return null;}
+    }
     static bool Flag(HttpResponseMessage r,string name){
         IEnumerable<string> values;
         return r.Headers.TryGetValues(name,out values)&&values.Any(x=>x.Trim().Equals("true",StringComparison.OrdinalIgnoreCase)||x.Trim()=="1");
@@ -244,7 +263,7 @@ public class Import {
                         Feed f;
                         try{f=await Task.Run(()=>Parse(Encoding.UTF8.GetString(buf.ToArray())));}
                         catch(SubscriptionError err){if(sendHwid&&err.Message==NeedId)throw new SubscriptionError(Refused);throw;}
-                        f.Name=original.Host;f.Url=s;f.SendHwid=sendHwid;return f;
+                        f.Name=original.IdnHost;f.ProviderTitle=ReadTitle(r);f.Url=s;f.SendHwid=sendHwid;return f;
                     }
                 }
                 }

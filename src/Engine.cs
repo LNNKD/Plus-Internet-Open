@@ -118,7 +118,7 @@ public class Engine:Import {
         if(tun&&paths.Count>0)routes.Add(M("process_path_regex",paths,"outbound",tag));
     }
     static string[] Values(string s){return s.Split(new[]{'\n','\r',','},StringSplitOptions.RemoveEmptyEntries);}
-    public static string Config(Settings c,Node n){
+    public static string Config(Settings c,Node n,Map metrics=null){
         var routes=new List<Map>{M("action","sniff","timeout","300ms"),M("protocol","dns","action","hijack-dns"),M("ip_is_private",true,"outbound","direct")};
         var dns=new List<Map>();
         AddRules(routes,dns,Values(c.CustomDirect),"direct",c.Tun);
@@ -135,6 +135,7 @@ public class Engine:Import {
                 "rules",dns,"final",c.Split?"local":"remote","reverse_mapping",true,"strategy","prefer_ipv4"),
             "inbounds",new[]{inbound},"outbounds",new[]{n.Outbound,M("type","direct","tag","direct")},
             "route",M("auto_detect_interface",true,"default_domain_resolver","local","rules",routes,"final",c.Split?"direct":"vpn"));
+        if(metrics!=null)config["experimental"]=metrics;
         return Settings.Json().Serialize(config);
     }
     [DllImport("kernel32.dll",CharSet=CharSet.Unicode)]static extern IntPtr CreateJobObject(IntPtr attr,string name);

@@ -317,8 +317,7 @@ body{background:radial-gradient(ellipse at 72% 0,#18181d,transparent 58%),#0a0a0
 #russianToggle::before{width:16px;height:16px;transition:transform .24s cubic-bezier(.22,.9,.29,1)}
 #russianToggle[aria-checked=true]{background:#238a56;border-color:#36aa70}
 #russianToggle[aria-checked=true]::before{transform:translateX(17px)}
-#presetChoices{max-height:44vh}
-#presetChoices label{cursor:pointer}
+
 @media(max-width:720px){
  #regionalCard{padding:12px;gap:10px}
  #regionalCard .flag-ru{width:36px;height:36px;border-radius:11px}
@@ -329,6 +328,20 @@ body{background:radial-gradient(ellipse at 72% 0,#18181d,transparent 58%),#0a0a0
  .route-row{grid-template-columns:minmax(0,1fr) auto auto auto auto}
  .server-actions .btn{font-size:12px;padding-inline:9px}
 }
+.filterrow,.source-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.filterrow{margin-bottom:13px;font-size:12px;color:var(--muted)}
+.filterrow .working{display:flex;align-items:center;gap:7px;margin:0 0 0 auto;cursor:pointer;color:var(--ink);font-weight:550;font-size:13px}
+.working input{width:16px;height:16px;accent-color:#e8e8ec;cursor:pointer;margin:0}
+.source-head{margin:18px 0 9px;gap:8px}.source-head strong{font-size:16px;letter-spacing:-.3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:70%}
+.source-head small{color:#b1b1ba;background:#222227;padding:2px 8px;border-radius:20px;font-size:11px}
+.source-head .iconbtn{width:28px;height:28px}.source-head svg{width:14px;height:14px}
+#list .server-list{background:transparent}
+#list details{border-top:1px solid #303036;margin-top:19px;padding-top:13px}
+#list summary{font-weight:600;cursor:pointer;font-size:14px;padding:4px 0;color:#cbcad3}
+#list .failed{color:#e5a89e}.timing{font-variant-numeric:tabular-nums}
+#ping[aria-busy=true]{color:#e9a693}
+#diag{max-width:78%}
+#home .stats strong{font-variant-numeric:tabular-nums}
 </style></head><body>
 <canvas id="backgroundParticles" aria-hidden="true"></canvas>
 <svg aria-hidden="true" style="position:absolute;width:0;height:0"><defs>
@@ -409,21 +422,23 @@ body{background:radial-gradient(ellipse at 72% 0,#18181d,transparent 58%),#0a0a0
     <path d="M-35 153C170 158 296 116 435 125S635 165 830 139S1054 118 1235 149"/>
   </g>
 </svg><div class="hero-content"><span class="pill"><span class="dot"></span><span id="badge">Офлайн</span></span><h2 class="hero-title" id="heroTitle">Нет подключения</h2><p class="hero-sub" id="subtitle">Добавьте подписку своего провайдера.</p><button class="btn light" id="primary"><svg><use id="primaryIcon" href="#plus"/></svg><span id="primaryText">Добавить подписку</span></button></div></div>
-<div class="cards"><button class="card" id="serverCard"><span class="symbol"><svg><use href="#server"/></svg></span><span class="card-text"><span class="label">Активный сервер</span><strong id="activeName">Не выбран</strong></span><svg class="arrow"><use href="#next"/></svg></button><button class="card" id="modeCard"><span class="symbol"><svg><use href="#route"/></svg></span><span class="card-text"><span class="label">Маршрутизация</span><strong id="modeName">Весь трафик</strong></span><svg class="arrow"><use href="#next"/></svg></button></div><div class="stats"><div><small>↓ Приём</small><strong id="down">—</strong> Мбит/с</div><div><small>↑ Отдача</small><strong id="up">—</strong> Мбит/с</div><div><small>Время сеанса</small><strong id="elapsed">—</strong></div></div><div class="ipbox"><span><span id="ipLabel">Ваш внешний IP</span><b id="ipValue">—</b><small class="ip-state" id="ipState">VPN отключён</small></span><button class="btn soft" title="Запросить IP через api.ipify.org" id="checkIp">Обновить IP</button></div><div class="transport"><div><button data-transport="tun">TUN</button><button data-transport="proxy">Прокси</button></div><small id="modeHelp"></small></div><span id="latency" hidden></span></section>
+<div class="cards"><button class="card" id="serverCard"><span class="symbol"><svg><use href="#server"/></svg></span><span class="card-text"><span class="label">Активный сервер</span><strong id="activeName">Не выбран</strong></span><svg class="arrow"><use href="#next"/></svg></button><button class="card" id="modeCard"><span class="symbol"><svg><use href="#route"/></svg></span><span class="card-text"><span class="label">Маршрутизация</span><strong id="modeName">Весь трафик</strong></span><svg class="arrow"><use href="#next"/></svg></button></div><div class="stats" title="Трафик через клиент · среднее за 5 секунд"><div><small>↓ Приём</small><strong id="down">—</strong> Мбит/с</div><div><small>↑ Отдача</small><strong id="up">—</strong> Мбит/с</div><div><small>Время сеанса</small><strong id="elapsed">—</strong></div></div><div class="ipbox"><span><span id="ipLabel">Ваш внешний IP</span><b id="ipValue">—</b><small class="ip-state" id="ipState">VPN отключён</small></span><button class="btn soft" title="Запросить IP через api.ipify.org" id="checkIp">Обновить IP</button></div><div class="transport"><div><button data-transport="tun">TUN</button><button data-transport="proxy">Прокси</button></div><small id="modeHelp"></small></div><span id="latency" hidden></span></section>
 <section class="page" id="servers" hidden>
   <div class="page-head">
     <h1>Мои серверы</h1>
     <div class="server-actions">
-      <button class="btn soft" id="ping" title="Проверить задержку до серверов по ICMP" aria-label="Проверить пинг"><svg viewBox="0 0 24 24"><path d="M4 19a10 10 0 1 1 16 0M12 14l5-6"/><circle cx="12" cy="14" r="1"/></svg></button>
+      <button class="btn soft" id="ping" title="Проверить HTTPS через каждый сервер" aria-label="Проверить пинг"><svg viewBox="0 0 24 24"><path d="M4 19a10 10 0 1 1 16 0M12 14l5-6"/><circle cx="12" cy="14" r="1"/></svg></button>
       <button class="btn soft" id="refreshSubscriptions"><svg aria-hidden="true"><use href="#subscription-refresh"/></svg><span id="refreshSubscriptionsLabel">Обновить подписку</span></button>
       <button class="btn" id="add"><svg><use href="#plus"/></svg>Добавить подписку</button>
     </div>
   </div>
-  <div class="tools"><input type="search" id="findServer" placeholder="Поиск сервера" aria-label="Поиск сервера"><select id="sortServer" aria-label="Сортировка"><option value="saved">По порядку</option><option value="name">По названию</option><option value="ping">По пингу</option></select></div>
-  <div id="deviceBar" hidden style="margin:0 0 12px">
+  <div class="tools"><input type="search" id="findServer" placeholder="Поиск сервера или подписки" aria-label="Поиск сервера или подписки"><select id="sortServer" aria-label="Сортировка"><option value="saved">По порядку</option><option value="name">По названию</option><option value="ping">По задержке</option></select></div>
+  <div class="filterrow"><div id="deviceBar" hidden>
     <button class="btn soft" type="button" id="deviceOpen">HWID подписок</button>
     <span id="deviceSummary" class="help" style="margin-left:10px"></span>
   </div>
+  <span id="probeState" role="status"></span>
+  <label class="working"><input type="checkbox" id="workingOnly" checked>Только рабочие</label></div>
   <p class="import-result" id="importResult" role="status" hidden></p>
   <div id="list"></div>
 </section>
@@ -466,8 +481,8 @@ body{background:radial-gradient(ellipse at 72% 0,#18181d,transparent 58%),#0a0a0
       </div>
       <div class="routing-quick">
         <span class="route-icon"><svg aria-hidden="true"><use href="#spark"/></svg></span>
-        <div><strong>Готовые правила</strong><small>Выберите нужные сервисы.</small></div>
-        <button class="btn light" id="routingPreset" type="button">Выбрать</button>
+        <div><strong>Готовые правила</strong><small>Все 8 сервисов в один клик.</small></div>
+        <button class="btn light" id="routingPreset" type="button">Применить</button>
       </div>
     </div>
     <div class="routing-list-head">
@@ -598,12 +613,11 @@ body{background:radial-gradient(ellipse at 72% 0,#18181d,transparent 58%),#0a0a0
     <div class="actions"><button class="btn soft" type="button" data-close="ruleDialog">Отмена</button><button class="btn" type="submit">Сохранить</button></div>
   </form>
 </dialog>
-<dialog class="modal route-modal" id="presetDialog" aria-labelledby="presetTitle">
-  <h2 id="presetTitle">Готовые правила</h2>
-  <p class="help" id="presetHint"></p>
-  <form id="presetForm">
-    <div id="presetChoices" class="app-picks"></div>
-    <div class="actions"><button type="button" class="btn soft" data-close="presetDialog">Отмена</button><button class="btn" type="submit" id="addPresets" disabled>Добавить</button></div>
+<dialog class="modal route-modal" id="renameFeedDialog">
+  <h2>Название подписки</h2>
+  <form id="renameFeedForm"><label for="feedName">Название в списке серверов</label>
+    <input id="feedName" maxlength="64" required autocomplete="off">
+    <div class="actions"><button type="button" class="btn soft" data-close="renameFeedDialog">Отмена</button><button type="submit" class="btn">Сохранить</button></div>
   </form>
 </dialog>
 <dialog class="modal route-modal" id="appDialog">
@@ -643,10 +657,11 @@ const locked=()=>['starting','online','unverified','stopping'].includes(state.ph
 function send(cmd,fields={}){window.chrome.webview.postMessage({cmd,...fields})}
 window.chrome.webview.addEventListener('message',e=>{
   if(e.data.action==='stats'){
-    const s=e.data;
+    const s=e.data;state.rate=s.rate;
     for(const [i,id] of ['down','up'].entries())$(id).textContent=s.rate?s.rate[i].toLocaleString('ru',{maximumFractionDigits:2}):'—';
     return;
   }
+  if(e.data.action==='probes'){state.pings=e.data.pings;renderList();return;}
   window.receive(e.data);
 });
 $('feedFile').onchange=async e=>{
@@ -818,12 +833,6 @@ function resetRouting(){
   renderRouting();
 }
 function routeButton(id,disabled){$(id).disabled=disabled;}
-function routeAdd(entry){
-  const items=routeProfile().entries;
-  if(items.some(e=>e.kind===entry.kind && e.values.join('\n').toLowerCase()===entry.values.join('\n').toLowerCase()))return false;
-  items.push(entry);
-  return true;
-}
 function routingLockStatus(){
   const busy=locked();
   document.querySelectorAll('[data-route-mode]').forEach(b=>{b.disabled=busy||!routingDraft;b.setAttribute('aria-pressed',String((b.dataset.routeMode==='split')===routingEnabled));});
@@ -1019,33 +1028,28 @@ $('routeRemoveConfirm').onclick=()=>{
   $('routeRemoveDialog').close();renderRouting();
 };
 $('routingPreset').onclick=()=>{
-  if(locked())return;
-  const profile=routeProfile(),list=$('presetChoices');
-  list.replaceChildren();
-  $('presetHint').textContent='Приложения и сайты добавляются отдельно.';
-  const addChoice=(kind,name,values)=>{
-    const row=document.createElement('label'),box=document.createElement('input');
-    box.type='checkbox';
-    box.value=JSON.stringify(makeRule(kind,name,values));
-    const existing=profile.entries.find(e=>e.kind===kind&&e.values.join('\n').toLowerCase()===values.join('\n').toLowerCase());
-    box.disabled=!!existing;
-    box.checked=!!existing?.enabled&&existing.via==='vpn';
-    row.append(box,document.createTextNode(name+(existing?' · в правилах':'')));
-    list.append(row);
-  };
-  for(const [name,exe,domains] of presets){
-    if(exe)addChoice('process',name+' · '+exe,[exe]);
-    addChoice('service',name+' · сайты',domains.split(' '));
+  if(locked()||!routeProfile())return;
+  const items=routeProfile().entries;
+  const key=(kind,value)=>(kind==='process'?'p:':'d:')+value.toLowerCase().replaceAll('\\','/');
+  const used=new Set();
+  for(const entry of items)if(entry.enabled||entry.via==='direct')
+    for(const value of entry.values)used.add(key(entry.kind,value));
+  function apply(kind,name,values){
+    const missing=values.filter(x=>!used.has(key(kind,x)));
+    if(!missing.length)return;
+    const match=items.find(r=>!r.enabled&&r.via==='vpn'&&r.kind===kind&&r.values.length===missing.length&&r.values.every(v=>missing.some(x=>key(kind,x)===key(kind,v))));
+    if(match)match.enabled=true;
+    else items.push(makeRule(kind,name,missing));
+    for(const value of missing)used.add(key(kind,value));
   }
-  addChoice('process','Discord · обновление',['Discord/Update.exe']);
-  $('addPresets').disabled=true;
-  $('presetDialog').showModal();
-};
-$('presetChoices').onchange=()=>{$('addPresets').disabled=!$('presetChoices').querySelector('input:checked:enabled');};
-$('presetForm').onsubmit=e=>{
-  e.preventDefault();if(locked())return;
-  for(const box of $('presetChoices').querySelectorAll('input:checked:enabled'))routeAdd(JSON.parse(box.value));
-  $('presetDialog').close();renderRouting();
+  for(const [name,exe,domains] of presets){
+    if(exe)apply('process',name+' · '+exe,[exe]);
+    apply('service',name+' · сайты',domains.split(' '));
+  }
+  apply('process','Discord · обновление',['Discord/Update.exe']);
+  if(!changed()){say('Готовые правила уже применены.');return;}
+  renderRouting();$('routingPreset').disabled=true;
+  send('saveRouting',{routing:routingDraft,enabled:routingEnabled});
 };
 $('russianToggle').onclick=()=>{if(!locked()){const p=routeProfile();p.russianSites=!p.russianSites;renderRouting();$('russianToggle').focus();}};
 $('routingSearch').oninput=renderRoutingRows;
@@ -1085,7 +1089,7 @@ $('rulesFile').onchange=async e=>{
     routingDraft.profiles.push(...converted);routingDraft.activeId=converted[0].id;renderRouting();say('Профиль загружен. Сохраните изменения.');
   }catch(e){say(e instanceof SyntaxError?'Не удалось прочитать JSON профиля.':e.message);}
 };
-function clock(){if(!state.since){$('elapsed').textContent='—';return}const secs=Math.max(0,Math.floor(Date.now()/1000)-state.since);$('elapsed').textContent=[Math.floor(secs/3600),Math.floor(secs/60)%60,secs%60].map(n=>String(n).padStart(2,'0')).join(':')}
+function clock(){if(!state.since){$('elapsed').textContent='—';return}const secs=Math.max(0,Math.floor((Date.now()-state.since)/1000));$('elapsed').textContent=[Math.floor(secs/3600),Math.floor(secs/60)%60,secs%60].map(n=>String(n).padStart(2,'0')).join(':')}
 // Two-letter flags provided by the bundled Noto Emoji font.
 const countryCodes = new Set((
   'AC AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ ' +
@@ -1138,9 +1142,95 @@ function serverTitle(name) {
   return [flag, label];
 }
 
-$('ping').onclick=()=>send('ping');function fmt(v){return v<1?"<1 мс":v.toLocaleString("ru")+" мс"}function rank(s){const r=state.pings?.[s.id];return r?.samples.length?r.median:Infinity}function renderList(){$('ping').disabled=!!state.pending||!state.profiles.length;const list=$('list');list.replaceChildren();if(!state.profiles.length){const e=document.createElement('div');e.className='sheet empty';e.innerHTML='<span class="symbol">'+icon('server')+'</span><h2>Серверов пока нет</h2><p>Вставьте ссылку на подписку от провайдера.</p>';list.append(e);return}const group=document.createElement('div');group.className='sheet server-list';list.append(group);
-const query=$('findServer').value.trim().toLowerCase();const found=state.profiles.filter(s=>(s.name+' '+s.host+' '+s.transport).toLowerCase().includes(query));if($('sortServer').value==='name')found.sort((a,b)=>a.name.localeCompare(b.name));if($('sortServer').value==='ping')found.sort((a,b)=>rank(a)-rank(b));if(!found.length)group.textContent='Серверы не найдены';for(const s of found){const row=document.createElement('div');row.className='server-row'+(s.id===state.selected?' picked':'');const b=document.createElement('button');b.className='server-select';b.disabled=state.phase==='stopping'||!!state.importing;b.innerHTML='<span class="symbol">'+icon('server')+'</span><span class="card-text"><strong></strong><span class="label"></span></span>';b.querySelector('strong').replaceChildren(...serverTitle(s.name));const host=s.host.includes(':')?'['+s.host+']':s.host;b.querySelector('.label').textContent=host+':'+s.port+' · '+s.transport.toUpperCase()+' · '+(s.security==='none'?'без TLS':s.security.toUpperCase());b.onclick=()=>send('select',{id:s.id});row.append(b);const ping=document.createElement('span');const ms=state.pings?.[s.id];const replies=ms?.samples||[];ping.textContent=replies.length?fmt(ms.median):ms===undefined?(state.pending?'…':'—'):'✕';ping.title=ms?ms.ip+' · '+replies.length+'/5 ответов'+(replies.length?' · ICMP: '+replies.map(fmt).join(', '):' · Нет ответа ICMP'):ms===null?'Не удалось выполнить замер':'Пять ICMP-запросов';if(ms){const count=document.createElement('small');count.className='loss';count.textContent=replies.length+'/5';ping.append(count)}row.append(ping);
-if(s.id===state.selected){const x=document.createElement('span');x.className='chosen';x.textContent='Выбран';row.append(x)}const del=document.createElement('button');del.className='iconbtn';del.setAttribute('aria-label','Удалить '+s.name);del.innerHTML=icon('delete');del.disabled=locked();del.onclick=()=>{target=s.id;$('removeName').textContent=s.name;$('removeDialog').showModal()};row.append(del);group.append(row)}}
+let editingSource=null;
+function nameFor(id){
+  const g=state.groups.find(x=>x.index===id);
+  if(!g)return 'Подписка';
+  const duplicates=state.groups.filter(x=>x.title===g.title);
+  return g.title+(duplicates.length>1?' · '+(duplicates.indexOf(g)+1):'');
+}
+function renameSource(id){
+  editingSource=id;$('feedName').value=nameFor(id);
+  $('renameFeedDialog').showModal();$('feedName').select();
+}
+$('renameFeedForm').onsubmit=e=>{
+  e.preventDefault();const name=$('feedName').value.trim();
+  if(!name||name.includes('://'))return;
+  send('renameFeed',{index:editingSource,name});
+};
+$('ping').onclick=()=>send('ping');
+$('workingOnly').onchange=renderList;
+function rank(s){return state.pings?.[s.id]?.median??Infinity}
+function makeRow(s){
+  const row=document.createElement('div');row.className='server-row'+(s.id===state.selected?' picked':'');
+  const b=document.createElement('button');b.className='server-select';
+  b.disabled=state.phase==='stopping'||state.importing||state.testing||state.pending;
+  b.innerHTML='<span class="symbol">'+icon('server')+'</span><span class="card-text"><strong></strong><span class="label"></span></span>';
+  b.querySelector('strong').replaceChildren(...serverTitle(s.name));
+  const host=s.host.includes(':')?'['+s.host+']':s.host;
+  b.querySelector('.label').textContent=host+':'+s.port+' · '+s.transport.toUpperCase()+' · '+(s.security==='none'?'без TLS':s.security.toUpperCase());
+  b.onclick=()=>send('select',{id:s.id});row.append(b);
+  const ping=document.createElement('span'),ms=state.pings?.[s.id];
+  ping.className='timing';
+  if(ms?.samples?.length){
+    ping.textContent=ms.median+' мс';
+    ping.title='HTTPS через сервер, мс · '+ms.samples.join(', ');
+    const count=document.createElement('small');count.className='loss';count.textContent=ms.samples.length+'/3';ping.append(count);
+  }else if(ms){
+    ping.classList.add('failed');ping.textContent=ms.error||'Нет ответа';
+    ping.title=ms.error==='TLS'?'Не удалось проверить сертификат TLS':'Не удалось получить ответ HTTPS через этот сервер';
+  }else{ping.textContent=state.pending?'…':'—';ping.title='Ещё не проверен';}
+  row.append(ping);
+  if(s.id===state.selected){const x=document.createElement('span');x.className='chosen';x.textContent='Выбран';row.append(x)}
+  const del=document.createElement('button');del.className='iconbtn';del.setAttribute('aria-label','Удалить '+s.name);
+  del.innerHTML=icon('delete');del.disabled=locked()||state.pending||state.importing||state.testing;
+  del.onclick=()=>{target=s.id;$('removeName').textContent=s.name;$('removeDialog').showModal()};
+  row.append(del);return row;
+}
+function renderGroups(parent,items){
+  for(const src of state.groups){
+    const nodes=items.filter(s=>s.source===src.index);
+    if(!nodes.length)continue;
+    const head=document.createElement('div');head.className='source-head';
+    const name=document.createElement('strong');name.textContent=name.title=nameFor(src.index);
+    const count=document.createElement('small');count.textContent=nodes.length;
+    const edit=document.createElement('button');edit.className='iconbtn';edit.title='Переименовать подписку';
+    edit.setAttribute('aria-label',edit.title);edit.innerHTML=icon('edit');edit.disabled=state.importing;
+    edit.onclick=()=>renameSource(src.index);head.append(name,count,edit);
+    const group=document.createElement('div');group.className='sheet server-list';
+    group.append(...nodes.map(makeRow));parent.append(head,group);
+  }
+}
+function renderList(){
+  const list=$('list'),open=new Set([...list.querySelectorAll('details[open]')].map(e=>e.id));
+  const all=state.profiles,results=state.pings||{},checked=Object.keys(results).length;
+  $('ping').disabled=!all.length||state.testing||state.importing||state.phase==='starting';
+  $('ping').setAttribute('aria-busy',String(!!state.pending));
+  $('ping').title=state.pending?'Остановить проверку':'Проверить HTTPS через каждый сервер';
+  $('ping').setAttribute('aria-label',$('ping').title);
+  $('ping').innerHTML=state.pending?'<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>':'<svg viewBox="0 0 24 24"><path d="M4 19a10 10 0 1 1 16 0M12 14l5-6"/><circle cx="12" cy="14" r="1"/></svg>';
+  $('probeState').textContent=state.pending?'Проверено '+checked+' из '+all.length:checked?'Работают '+all.filter(s=>Number.isFinite(rank(s))).length+' из '+checked:'';
+  list.replaceChildren();
+  if(!all.length){
+    const e=document.createElement('div');e.className='sheet empty';e.innerHTML='<span class="symbol">'+icon('server')+'</span><h2>Серверов пока нет</h2><p>Добавьте или обновите подписку.</p>';list.append(e);return;
+  }
+  const q=$('findServer').value.trim().toLowerCase();
+  const found=all.filter(s=>[s.name,s.host,s.transport,nameFor(s.source)].join(' ').toLowerCase().includes(q));
+  if(!found.length){list.textContent='Серверы не найдены';return;}
+  if($('sortServer').value==='name')found.sort((a,b)=>a.name.localeCompare(b.name,'ru'));
+  if($('sortServer').value==='ping')found.sort((a,b)=>rank(a)-rank(b));
+  if(!$('workingOnly').checked||(!checked&&!state.pending)){renderGroups(list,found);return;}
+  const good=found.filter(s=>Number.isFinite(rank(s)));
+  renderGroups(list,good);
+  function section(id,title,items){
+    if(!items.length)return;
+    const box=document.createElement('details');box.id=id;box.open=open.has(id);
+    const summary=document.createElement('summary');summary.textContent=title+' · '+items.length;
+    box.append(summary);renderGroups(box,items);list.append(box);
+  }
+  section('notTested',state.pending?'Ожидают проверки':'Не проверены',found.filter(s=>results[s.id]===undefined));
+  section('noConnection','Нет соединения',found.filter(s=>results[s.id]!==undefined&&!Number.isFinite(rank(s))));
+}
 let delayed=false, manualCheck=false, remaining=0, applying=false;
 const updateDialog=$('updateDialog');
 const canInstall=()=>!locked()&&!state.importing&&!state.testing&&!state.pending&&!changed();
@@ -1215,6 +1305,7 @@ if(s.action==='imported'){$('importDialog').close();showPage('servers')}
 if(s.action==='importError'&&!$('importDialog').open)$('refreshSubscriptions').disabled=false;
 if(s.action==='removed'){$('removeDialog').close();say('Сервер удалён')}
 if(s.action==='routing')say('Правила сохранены');
+if(s.action==='renamed')$('renameFeedDialog').close();
 if(s.action==='routingExported')say('Профиль экспортирован');
 if(s.action==='selected')say('Активный сервер изменён');
 const p=s.activeServer||s.profiles.find(p=>p.id===s.selected),unverified=s.phase==='unverified',on=s.phase==='online',starting=s.phase==='starting',stopping=s.phase==='stopping',err=s.phase==='error';
@@ -1254,9 +1345,9 @@ if(!routingDraft||s.action==='init'||s.action==='routing'||s.action==='transport
 else if(old.phase!==s.phase||old.admin!==s.admin){routingLockStatus();renderRoutingRows();}
 if(s.action==='apps')renderAppPicks();
 
-$('test').disabled=s.testing||locked()||!s.profiles.length;
+$('test').disabled=s.testing||s.pending||s.importing||s.phase==='starting'||s.phase==='stopping'||!s.profiles.length;
 $('test').textContent=s.testing?'Проверяем…':'Проверить';
-$('diag').textContent=s.testing?'Проверяем конфигурацию…':s.diagnostic===true?'Конфигурация принята ядром.':s.diagnostic===false?'Ядро не приняло настройки.':'Проверить настройки выбранного сервера в sing-box.';
+$('diag').textContent=s.testing?'Проверяем настройки и HTTPS через выбранный сервер…':s.diagnostic||'Проверить настройки и HTTPS через выбранный сервер.';
 if(s.action==='init'&&!s.profiles.length&&!$('importDialog').open){
   if(s.sources?.length)openDevice();else openImport();
 }
@@ -1270,7 +1361,15 @@ $('add').onclick=()=>openImport();$('primary').onclick=()=>{
 };
 $('serverCard').onclick=()=>{
   if(!state.profiles.length){openImport();return}
-  $('quickServer').replaceChildren(...state.profiles.map(p=>new Option(p.name+' · '+p.transport.toUpperCase(),p.id,false,p.id===state.selected)));
+  $('quickServer').replaceChildren();
+  for(const g of state.groups){
+    const entries=state.profiles.filter(p=>p.source===g.index);
+    if(!entries.length)continue;
+    const opt=document.createElement('optgroup');opt.label=nameFor(g.index);
+    opt.append(...entries.map(p=>new Option(p.name+' · '+p.transport.toUpperCase(),p.id,false,p.id===state.selected)));
+    $('quickServer').append(opt);
+  }
+  $('quickServer').value=state.selected;
   $('quickHint').textContent=locked()?'Plus переподключится к выбранному серверу. Возможен короткий разрыв связи.':'Сервер будет использован при следующем подключении.';
   $('quickServerDialog').showModal();
 };
@@ -1286,7 +1385,7 @@ $('importForm').onsubmit=e=>{
   send('import',{link,hwid:!$('hwidChoice').hidden&&$('hwidConsent').checked});
 };
 $('removeConfirm').onclick=()=>send('remove',{id:target});
-$('test').onclick=()=>send('test');setInterval(clock,1000);
+$('test').onclick=()=>send('test');setInterval(clock,500);document.addEventListener("visibilitychange",clock);
 $('checkIp').onclick=()=>send('checkIp');$('findServer').oninput=renderList;$('sortServer').onchange=renderList;document.querySelectorAll('[data-transport]').forEach(b=>b.onclick=()=>send('transport',{mode:b.dataset.transport}));send('init');
 </script>
 <script>

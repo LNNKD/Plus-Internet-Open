@@ -15,7 +15,7 @@ class Tests {
     [STAThread] public static void Main(string[] args){
         if(!args.Contains("--ui"))Console.InputEncoding=new UTF8Encoding(true);
         if(args.Contains("--live")){
-            var last=Updates.Latest(new Version(1,1,0,0));
+            var last=Updates.Latest(new Version(1,1,1,0));
             Assert(last!=null&&last.Version==Updates.Current);
             Updates.Verify(Path.GetFullPath("build/PlusInternet.exe"),last);
             var file=Updates.Download(last,Path.GetFullPath("build"));
@@ -59,7 +59,8 @@ class Tests {
         }
         c.Tun=false;c.Split=true;
         var probe=new TcpListener(IPAddress.Loopback,0);probe.Start();c.Port=((IPEndPoint)probe.LocalEndpoint).Port;probe.Stop();
-        var p=Engine.Start("run",Engine.Config(c,feed.Nodes[0]),Console.WriteLine);
+        using(var traffic=new Traffic(c.Port)){
+        var p=Engine.Start("run",Engine.Config(c,feed.Nodes[0],traffic.Options()),Console.WriteLine);
         try{
             using(var client=new TcpClient()){
                 for(int i=0;i<50;i++){
@@ -70,8 +71,39 @@ class Tests {
                 Assert(stream.ReadByte()==5 && stream.ReadByte()==0);
             }
             Console.WriteLine("Loopback SOCKS5 OK");
+            CheckTraffic(c.Port,traffic);
         }finally{Engine.Stop(p);}
+        }
+        Assert(Latency.Median(new long[]{174,198,485})==198);
+        Engine.Validate(Latency.Config(feed.Nodes[0],c.Port,"test"),Console.WriteLine);
         if(args.Contains("--ui"))Ui(a.Replace("#Test","#%F0%9F%87%AB%F0%9F%87%AE%20Finland%20%C2%B7%20Demo"),c.Port);
+    }
+    static void CheckTraffic(int proxyPort,Traffic meter){
+        var ready=new ManualResetEventSlim();var seen=new ManualResetEventSlim();
+        var watching=meter.Watch(r=>{if(r!=null){ready.Set();if(r[0]>0.05&&r[0]>5*r[1])seen.Set();}});
+        Assert(ready.Wait(9000));
+        var target=new TcpListener(IPAddress.Loopback,0);target.Start();
+        try{
+            int port=((IPEndPoint)target.LocalEndpoint).Port;
+            using(var tcp=new TcpClient("127.0.0.1",proxyPort)){
+                tcp.ReceiveTimeout=4000;
+                var stream=tcp.GetStream();
+                byte[] request=Encoding.ASCII.GetBytes("CONNECT 127.0.0.1:"+port+" HTTP/1.1\r\nHost: 127.0.0.1:"+port+"\r\n\r\n");
+                stream.Write(request,0,request.Length);
+                Latency.RequireStatus(stream,200);
+                stream.WriteByte(7);
+                var a=target.AcceptTcpClientAsync();Assert(a.Wait(4000));
+                using(var accepted=a.Result){
+                    accepted.ReceiveTimeout=4000;
+                    var server=accepted.GetStream();Assert(server.ReadByte()==7);
+                    byte[] data=new byte[128*1024];server.Write(data,0,data.Length);
+                    int left=data.Length;
+                    while(left>0){int read=stream.Read(data,0,left);Assert(read>0);left-=read;}
+                }
+            }
+            Assert(seen.Wait(5500));
+            Console.WriteLine("Asymmetric transfer 128 KiB download, separate speed counters OK");
+        }finally{target.Stop();meter.Dispose();watching.Wait(3000);}
     }
     class Provider:HttpMessageHandler {
         public Func<HttpRequestMessage,HttpResponseMessage> Respond;
@@ -150,6 +182,7 @@ class Tests {
         Application.EnableVisualStyles();
         var settings=Settings.Fresh();settings.Port=port;
         var app=new App(settings,false,true);
+        app.TestProbe=n=>new Latency.Result{samples=new long[]{50,52,54},median=52};
         app.TestProvider=()=>new Provider{Respond=req=>{
             if(!req.Headers.Contains("x-hwid")){
                 var error=new HttpResponseMessage(HttpStatusCode.Forbidden);error.Headers.Add("x-hwid-not-supported","true");return error;
@@ -186,9 +219,19 @@ class Tests {
                     if(await web.ExecuteScriptAsync("state.phase==='online'")=="true")break;
                 }
                 Assert(await web.ExecuteScriptAsync("state.phase==='online'")=="true");
+                Assert(await web.ExecuteScriptAsync("!$('test').disabled")=="true");
+                await web.ExecuteScriptAsync("$('test').click()");
+                await Task.Delay(2650);
+                Console.WriteLine("Timer and diagnostic: "+await web.ExecuteScriptAsync("[$('elapsed').textContent,$('diag').textContent,state.rate]"));
+                Assert(await web.ExecuteScriptAsync("$('elapsed').textContent!=='00:00:00'&&$('elapsed').textContent!=='—'&&$('diag').textContent.includes('52')&&state.rate?.length===2")=="true");
                 await web.ExecuteScriptAsync("send('disconnect')");
                 await System.Threading.Tasks.Task.Delay(500);
-                Assert(await web.ExecuteScriptAsync("state.phase==='idle'")=="true");
+                Assert(await web.ExecuteScriptAsync("state.phase==='idle'&&$('elapsed').textContent==='—'")=="true");
+                await web.ExecuteScriptAsync("document.querySelector('[data-route-mode=split]').click();routeProfile().entries=[];renderRouting();$('routingPreset').click()");
+                await Task.Delay(500);
+                Assert(Settings.Load().Rules.Length==14&&Settings.Load().Split);
+                await web.ExecuteScriptAsync("$('routingPreset').click()");
+                Assert(await web.ExecuteScriptAsync("!changed()&&routeProfile().entries.length===14&&!document.querySelector('dialog[open]')")=="true");
                 Assert(await web.ExecuteScriptAsync("state.update.enabled===true")=="true");
                 await web.ExecuteScriptAsync("$('autoupdate').click()");
                 await System.Threading.Tasks.Task.Delay(250);
@@ -219,7 +262,13 @@ class Tests {
                 await Task.Delay(600);
                 Assert(Settings.Load().Feeds.Last().SendHwid);
                 Assert(await web.ExecuteScriptAsync("state.profiles.length===2&&!$('deviceDialog').open")=="true");
-                Console.WriteLine("WebView2 import, routing, proxy, update settings, HWID consent and refresh OK");
+                await web.ExecuteScriptAsync("showPage('servers');state.groups[0].title='Nord · личная';state.groups[1].title='Travel';state.profiles[1].name='Япония';state.profiles.push({...state.profiles[0],name:'Латвия',id:'0-1'},{...state.profiles[1],name:'Нидерланды',id:'1-1'});state.pings={'0-0':{samples:[181,198,224],median:198},'0-1':{samples:[],error:'TLS'},'1-0':{samples:[219,254,338],median:254}};renderList()");
+                await Task.Delay(550);
+                Assert(await web.ExecuteScriptAsync("document.querySelectorAll('#list > .source-head').length===2&&!$('noConnection').open&&$('noConnection').querySelectorAll('.server-row').length===1&&$('notTested').querySelectorAll('.server-row').length===1&&$('list').lastElementChild.id==='noConnection'")=="true");
+                using(var file=File.Create("build/groups.png"))await web.CapturePreviewAsync(Microsoft.Web.WebView2.Core.CoreWebView2CapturePreviewImageFormat.Png,file);
+                await web.ExecuteScriptAsync("$('workingOnly').click()");
+                Assert(await web.ExecuteScriptAsync("document.querySelectorAll('#list .server-row').length===4&&!$('noConnection')")=="true");
+                Console.WriteLine("WebView2 diagnostics, timer, instant presets, grouping, working filter, import and HWID OK");
                 app.Close();
             }catch(Exception err){Console.WriteLine(err);Environment.Exit(1);}
         };

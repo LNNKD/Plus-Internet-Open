@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using System.Net;
 using System.Net.Http;
-using System.Net.NetworkInformation;
+
 using System.Linq;
 using System.Reflection;
 using System.Diagnostics;
@@ -22,15 +22,15 @@ partial class App:Form {
     NotifyIcon tray;
     Process core;
     bool exit,importing,pending,testing,starting,ipPending,auto;
-    bool? diagnostic;
+    string diagnostic;
+    System.Threading.CancellationTokenSource probes;
     long? since;
     string ip,report;
     int generation;
     Map pings=new Map();
     string[] apps;
     Timer timer=new Timer{Interval=1000};
-    NetworkInterface adapter;
-    long rx,tx;
+    Traffic traffic;
     double[] rate;
     static bool Admin {get{return new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);}}
     Node Selected {get{
@@ -55,7 +55,7 @@ partial class App:Form {
         FormClosing+=(s,e)=>{
             if(installing&&!exit){e.Cancel=true;return;}
             if(c.Minimize&&!exit&&!test&&e.CloseReason==CloseReason.UserClosing){e.Cancel=true;Hide();return;}
-            releaseClock.Stop();Updates.Discard(staged);
+            if(probes!=null)probes.Cancel();releaseClock.Stop();Updates.Discard(staged);
             timer.Stop();Disconnect();if(tray!=null)tray.Dispose();
         };
         timer.Tick+=(s,e)=>Tick();
@@ -103,11 +103,12 @@ partial class App:Form {
     void Post(string action="",string notice=""){
         if(IsDisposed)return;
         var profiles=c.Feeds.SelectMany((f,i)=>f.Nodes.Select((n,j)=>new{
-            id=Id(i,j),name=n.Name,host=n.Host,port=n.Port,transport=n.Type,
+            id=Id(i,j),source=i,name=n.Name,host=n.Host,port=n.Port,transport=n.Type,
             security=n.Outbound.ContainsKey("tls")?(((Map)n.Outbound["tls"]).ContainsKey("reality")?"reality":"tls"):"none"
         })).ToArray();
+        var groups=c.Feeds.Select((f,i)=>new{index=i,title=f.Title,count=f.Nodes.Count}).ToArray();
         var sources=c.Feeds.Select((f,i)=>new{index=i,host=f.Name,remote=f.Url!=null,enabled=f.SendHwid,count=f.Nodes.Count}).Where(f=>f.remote).ToArray();
-        Send(new{action,notice,sources,version=Updates.Label,update=UpdateState(),profiles,selected=Id(c.FeedIndex,c.ServerIndex),appearance=c.Appearance,
+        Send(new{action,notice,groups,sources,version=Updates.Label,update=UpdateState(),profiles,selected=Id(c.FeedIndex,c.ServerIndex),appearance=c.Appearance,
             rules=new{enabled=c.Split},routing=c.Routing,admin=Admin,tray=c.Minimize,mode=c.Tun?"tun":"proxy",port=c.Port,
             phase=starting?"starting":core!=null?"online":"idle",since,rate,ip,ipPending,pings,pending,apps,testing,diagnostic,
             importing,hasSubscription=c.Feeds.Any(f=>f.Url!=null),importReport=report});
@@ -115,24 +116,21 @@ partial class App:Form {
     void Tick(){
         if(core==null)return;
         if(core.HasExited){Disconnect();Post("error","Ядро остановилось. Проверьте сервер и настройки сети.");return;}
-        if(!c.Tun)return;
-        try{
-            if(adapter==null)adapter=NetworkInterface.GetAllNetworkInterfaces().FirstOrDefault(n=>n.Name=="PlusOpen");
-            if(adapter==null)return;
-            var stats=adapter.GetIPStatistics();
-            if(rx+tx>0){
-                rate=new[]{Math.Max(0,stats.BytesReceived-rx)*8e-6,Math.Max(0,stats.BytesSent-tx)*8e-6};
-                Send(new{action="stats",rate});
-            }
-            rx=stats.BytesReceived;tx=stats.BytesSent;
-        }catch{adapter=null;}
+    }
+    async void Observe(Traffic reader){
+        await reader.Watch(values=>{
+            if(traffic!=reader||IsDisposed)return;
+            rate=values;Send(new{action="stats",rate});
+        });
     }
     void Disconnect(){
-        generation++;starting=false;ip=null;ipPending=false;since=null;timer.Stop();rx=tx=0;rate=null;adapter=null;
+        generation++;starting=false;ip=null;ipPending=false;since=null;timer.Stop();rate=null;
+        if(traffic!=null){var prior=traffic;traffic=null;prior.Dispose();}
         var p=core;core=null;Engine.Stop(p);
     }
     async Task Connect(){
         if(starting||core!=null||importing||Selected==null)return;
+        if(testing||pending){Post("error","Сначала завершите проверку серверов.");return;}
         if(c.Tun&&!Admin){
             c.Save();
             try{Process.Start(new ProcessStartInfo(Updates.Launcher??Application.ExecutablePath,"--connect"){UseShellExecute=true,Verb="runas"});Quit();}
@@ -141,14 +139,15 @@ partial class App:Form {
         }
         int ticket=++generation;starting=true;ip=null;ipPending=false;Post();
         try{
-            string config=Engine.Config(c,Selected);
+            traffic=new Traffic(c.Port);
+            string config=Engine.Config(c,Selected,traffic.Options());
             await Task.Run(()=>{Engine.CheckFiles();Engine.Validate(config,l=>{});});
             if(ticket!=generation)return;
             core=Engine.Start("run",config,l=>{});
             await Task.Delay(1300);
             if(ticket!=generation)return;
             if(core.HasExited)throw new IOException();
-            starting=false;since=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();timer.Start();Post();
+            starting=false;since=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();timer.Start();Observe(traffic);Post();
         }catch(Exception e){
             if(ticket!=generation)return;
             Disconnect();
@@ -175,7 +174,7 @@ partial class App:Form {
                 int index=f.Url==null?-1:c.Feeds.FindIndex(x=>x.Url==f.Url);
                 if(index<0){c.Feeds.Add(f);c.FeedIndex=c.Feeds.Count-1;c.ServerIndex=0;}
                 else{
-                    c.Feeds[index]=f;
+                    f.Alias=c.Feeds[index].Alias;c.Feeds[index]=f;
                     if(c.FeedIndex==index)c.ServerIndex=Math.Max(0,f.Nodes.FindIndex(n=>prev!=null&&prev.Name==n.Name&&prev.Type==n.Type));
                 }
                 ok++;total+=f.Nodes.Count;skipped+=f.Skipped;
@@ -203,27 +202,61 @@ partial class App:Form {
         }catch{if(ticket==generation)ip="Недоступен";}
         if(ticket==generation){ipPending=false;Post();}
     }
+    internal Func<Node,Latency.Result> TestProbe {get;set;}
+    Latency.Result Probe(Node node,System.Threading.CancellationToken cancel){
+        if(testMode&&TestProbe!=null)return TestProbe(node);
+        return Latency.Measure(node,cancel);
+    }
     async Task Measure(){
-        if(pending)return;
-        pending=true;pings.Clear();Post();
-        var list=c.Feeds.SelectMany((f,i)=>f.Nodes.Select((n,j)=>new{id=Id(i,j),host=n.Host})).Take(100).ToArray();
+        if(pending){probes.Cancel();return;}
+        if(importing||testing||starting)return;
+        var list=c.Feeds.SelectMany((f,i)=>f.Nodes.Select((n,j)=>new{id=Id(i,j),node=n})).ToArray();
+        if(list.Length==0)return;
+        Engine.InitJob();
+        var cancel=new System.Threading.CancellationTokenSource();
+        probes=cancel;pending=true;pings.Clear();Post();
+        var last=Stopwatch.StartNew();
         try{
-            using(var gate=new System.Threading.SemaphoreSlim(10)){
-                await Task.WhenAll(list.Select(async n=>{
-                    await gate.WaitAsync();
+            await Task.Run(()=>Engine.CheckFiles());
+            int ix=0;
+            Func<Task> worker=async delegate{
+                while(!cancel.IsCancellationRequested&&ix<list.Length){
+                    var n=list[ix++];
                     try{
-                        using(var ping=new Ping()){
-                            var times=new List<long>();string address=n.host;
-                            for(int i=0;i<5;i++){
-                                var reply=await ping.SendPingAsync(n.host,1100);
-                                if(reply.Status==IPStatus.Success){address=reply.Address.ToString();times.Add(reply.RoundtripTime);}
-                            }
-                            times.Sort();pings[n.id]=new{ip=address,samples=times,median=times.Count==0?0:times[times.Count/2]};
-                        }
-                    }catch{pings[n.id]=null;}finally{gate.Release();}
-                }));
-            }
-        }finally{pending=false;Post();}
+                        var result=await Task.Run(()=>Probe(n.node,cancel.Token));
+                        if(cancel.IsCancellationRequested)return;
+                        pings[n.id]=result;
+                    }catch(OperationCanceledException){return;}
+                    catch{pings[n.id]=new Latency.Result{samples=new long[0],error="Ошибка"};}
+                    if(last.ElapsedMilliseconds>300&&!IsDisposed){
+                        Send(new{action="probes",pings});last.Restart();
+                    }
+                }
+            };
+            await Task.WhenAll(Enumerable.Range(0,Math.Min(4,list.Length)).Select(i=>worker()));
+        }finally{
+            bool stopped=cancel.IsCancellationRequested;
+            pending=false;probes=null;cancel.Dispose();Post("",stopped?"Проверка остановлена.":"");
+        }
+    }
+    async Task Diagnose(){
+        if(testing||starting||importing||pending){Post("error","Дождитесь завершения текущей операции.");return;}
+        var node=Selected;
+        if(node==null){Post("error","Сначала добавьте сервер.");return;}
+        testing=true;diagnostic=null;Post();
+        bool valid=false;
+        try{
+            var json=Engine.Config(c,node);
+            await Task.Run(()=>{Engine.CheckFiles();Engine.Validate(json,l=>{});});
+            valid=true;
+            var result=await Task.Run(()=>Probe(node,System.Threading.CancellationToken.None));
+            if(Selected!=node)return;
+            pings[Id(c.FeedIndex,c.ServerIndex)]=result;
+            diagnostic=result.median.HasValue?"Настройки приняты. HTTPS через сервер • "+result.median+" мс, ответов "+result.samples.Length+" из 3.":
+                result.error=="TLS"?"Настройки приняты. Не удалось подтвердить сертификат TLS. Проверьте имя сервера в подписке.":
+                "Настройки приняты. Тестовый сайт не ответил через этот сервер.";
+        }catch{diagnostic=valid?"Не удалось выполнить проверку HTTPS.":"Ядро не приняло настройки. Проверьте сервер и правила.";}
+        finally{testing=false;Post();}
     }
     async Task Dispatch(Map m){
         string cmd=Import.S(m,"cmd");
@@ -245,6 +278,12 @@ partial class App:Form {
             case "connect":await Connect();return;
             case "checkIp":await CheckIp();return;
             case "ping":await Measure();return;
+            case "test":await Diagnose();return;
+            case "renameFeed":{
+                if(importing||starting){Post("error","Дождитесь завершения загрузки.");return;}
+                var feed=c.Feeds[Convert.ToInt32(m["index"])];
+                feed.Alias=Import.CleanTitle(Import.S(m,"name"));c.Save();Post("renamed","Название сохранено.");return;
+            }
             case "setAppearance":c.Appearance=(Map)m["appearance"];c.Save();Post();return;
             case "traySetting":c.Minimize=(bool)m["enabled"];c.Save();Post();return;
             case "listApps":
@@ -258,7 +297,7 @@ partial class App:Form {
         }
         if(starting||importing||testing){Post("error","Дождитесь окончания операции.");return;}
         if(core!=null&&cmd!="select"){Post("error","Сначала отключите соединение.");return;}
-        if(pending&&(cmd=="remove"||cmd=="import"||cmd=="hwid"||cmd=="forgetEmpty"||cmd=="refreshSubscriptions")){Post("error","Идёт проверка задержки.");return;}
+        if(pending&&(cmd=="select"||cmd=="remove"||cmd=="import"||cmd=="hwid"||cmd=="forgetEmpty"||cmd=="refreshSubscriptions")){Post("error","Идёт проверка задержки.");return;}
         switch(cmd){
             case "import":await ReadFeeds(Import.S(m,"link"),m.ContainsKey("hwid")&&(bool)m["hwid"]);return;
             case "forgetEmpty":{
@@ -277,11 +316,6 @@ partial class App:Form {
             }
             case "refreshSubscriptions":await ReadFeeds(null);return;
             case "transport":c.Tun=Import.S(m,"mode")=="tun";diagnostic=null;c.Save();Post("transport");return;
-            case "test":
-                if(Selected==null)return;
-                testing=true;Post();
-                try{string json=Engine.Config(c,Selected);await Task.Run(()=>{Engine.CheckFiles();Engine.Validate(json,l=>{});});diagnostic=true;}
-                catch{diagnostic=false;}finally{testing=false;Post();}return;
             case "select":case "remove":{
                 var id=Import.S(m,"id").Split('-');int i=int.Parse(id[0]),j=int.Parse(id[1]);
                 var n=c.Feeds[i].Nodes[j];diagnostic=null;
