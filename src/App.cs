@@ -106,7 +106,8 @@ partial class App:Form {
             id=Id(i,j),name=n.Name,host=n.Host,port=n.Port,transport=n.Type,
             security=n.Outbound.ContainsKey("tls")?(((Map)n.Outbound["tls"]).ContainsKey("reality")?"reality":"tls"):"none"
         })).ToArray();
-        Send(new{action,notice,version=Updates.Label,update=UpdateState(),profiles,selected=Id(c.FeedIndex,c.ServerIndex),appearance=c.Appearance,
+        var sources=c.Feeds.Select((f,i)=>new{index=i,host=f.Name,remote=f.Url!=null,enabled=f.SendHwid,count=f.Nodes.Count}).Where(f=>f.remote).ToArray();
+        Send(new{action,notice,sources,version=Updates.Label,update=UpdateState(),profiles,selected=Id(c.FeedIndex,c.ServerIndex),appearance=c.Appearance,
             rules=new{enabled=c.Split},routing=c.Routing,admin=Admin,tray=c.Minimize,mode=c.Tun?"tun":"proxy",port=c.Port,
             phase=starting?"starting":core!=null?"online":"idle",since,rate,ip,ipPending,pings,pending,apps,testing,diagnostic,
             importing,hasSubscription=c.Feeds.Any(f=>f.Url!=null),importReport=report});
@@ -156,14 +157,20 @@ partial class App:Form {
                 "Не удалось запустить ядро. Проверьте файлы, порт и другие активные VPN.");
         }
     }
-    async Task ReadFeeds(string link){
+    internal Func<HttpMessageHandler> TestProvider {get;set;}
+    async Task ReadFeeds(string link,bool useId=false){
         importing=true;report=null;Post("importing");
         try{
             int ok=0,bad=0,skipped=0,total=0;
+            string reason=null;
             var urls=link==null?c.Feeds.Where(f=>f.Url!=null).Select(f=>f.Url).ToArray():new[]{link};
             foreach(var value in urls){
                 Feed f;
-                try{f=await Import.Load(value);}catch{bad++;continue;}
+                var saved=c.Feeds.FirstOrDefault(x=>x.Url==value);
+                bool enabled=link==null?saved!=null&&saved.SendHwid:useId;
+                try{f=await Import.Load(value,c,enabled,testMode&&TestProvider!=null?TestProvider():null);}
+                catch(SubscriptionError err){reason=err.Message;bad++;continue;}
+                catch{bad++;continue;}
                 var prev=Selected;
                 int index=f.Url==null?-1:c.Feeds.FindIndex(x=>x.Url==f.Url);
                 if(index<0){c.Feeds.Add(f);c.FeedIndex=c.Feeds.Count-1;c.ServerIndex=0;}
@@ -174,9 +181,13 @@ partial class App:Form {
                 ok++;total+=f.Nodes.Count;skipped+=f.Skipped;
             }
             importing=false;
-            if(ok==0){Post("importError","Не удалось загрузить серверы. Проверьте HTTPS-ссылку, срок действия и формат подписки.");return;}
-            c.Save();pings.Clear();diagnostic=null;
+            if(ok==0){
+                report=reason??"Не удалось загрузить серверы. Проверьте HTTPS-ссылку, срок действия и формат подписки.";
+                Post("importError",report);return;
+            }
+            c.RepairFeeds();c.Save();pings.Clear();diagnostic=null;
             report="Загружено серверов — "+total+"."+(skipped>0?" Пропущено записей — "+skipped+".":"")+(bad>0?" Не удалось обновить подписок — "+bad+".":"");
+            if(reason!=null)report+=" "+reason;
             Post("imported");
         }finally{importing=false;}
     }
@@ -247,9 +258,23 @@ partial class App:Form {
         }
         if(starting||importing||testing){Post("error","Дождитесь окончания операции.");return;}
         if(core!=null&&cmd!="select"){Post("error","Сначала отключите соединение.");return;}
-        if(pending&&(cmd=="remove"||cmd=="import"||cmd=="refreshSubscriptions")){Post("error","Идёт проверка задержки.");return;}
+        if(pending&&(cmd=="remove"||cmd=="import"||cmd=="hwid"||cmd=="forgetEmpty"||cmd=="refreshSubscriptions")){Post("error","Идёт проверка задержки.");return;}
         switch(cmd){
-            case "import":await ReadFeeds(Import.S(m,"link"));return;
+            case "import":await ReadFeeds(Import.S(m,"link"),m.ContainsKey("hwid")&&(bool)m["hwid"]);return;
+            case "forgetEmpty":{
+                int i=Convert.ToInt32(m["index"]);
+                if(c.Feeds[i].Nodes.Count!=0)throw new InvalidOperationException();
+                c.Feeds.RemoveAt(i);if(c.FeedIndex>i)c.FeedIndex--;
+                c.RepairFeeds();pings.Clear();report=null;c.Save();Post("hwidSaved","Пустая подписка удалена.");return;
+            }
+            case "hwid":{
+                var f=c.Feeds[Convert.ToInt32(m["index"])];
+                if(f.Url==null)throw new FormatException();
+                f.SendHwid=(bool)m["enabled"];c.Save();
+                if(f.SendHwid)await ReadFeeds(f.Url,true);
+                else Post("hwidSaved","Отправка HWID выключена для этой подписки.");
+                return;
+            }
             case "refreshSubscriptions":await ReadFeeds(null);return;
             case "transport":c.Tun=Import.S(m,"mode")=="tun";diagnostic=null;c.Save();Post("transport");return;
             case "test":
@@ -268,7 +293,7 @@ partial class App:Form {
                     var selected=Selected;c.Feeds[i].Nodes.Remove(n);if(c.Feeds[i].Nodes.Count==0)c.Feeds.RemoveAt(i);
                     c.FeedIndex=Math.Max(0,c.Feeds.FindIndex(f=>f.Nodes.Contains(selected)));
                     c.ServerIndex=c.Feeds.Count==0?0:Math.Max(0,c.Feeds[c.FeedIndex].Nodes.IndexOf(selected));
-                    report=null;pings.Clear();c.Save();Post("removed");
+                    c.RepairFeeds();report=null;pings.Clear();c.Save();Post("removed");
                 }return;
             }
             case "saveRouting":{

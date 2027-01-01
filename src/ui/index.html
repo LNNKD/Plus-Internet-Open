@@ -420,6 +420,10 @@ body{background:radial-gradient(ellipse at 72% 0,#18181d,transparent 58%),#0a0a0
     </div>
   </div>
   <div class="tools"><input type="search" id="findServer" placeholder="Поиск сервера" aria-label="Поиск сервера"><select id="sortServer" aria-label="Сортировка"><option value="saved">По порядку</option><option value="name">По названию</option><option value="ping">По пингу</option></select></div>
+  <div id="deviceBar" hidden style="margin:0 0 12px">
+    <button class="btn soft" type="button" id="deviceOpen">HWID подписок</button>
+    <span id="deviceSummary" class="help" style="margin-left:10px"></span>
+  </div>
   <p class="import-result" id="importResult" role="status" hidden></p>
   <div id="list"></div>
 </section>
@@ -556,6 +560,16 @@ body{background:radial-gradient(ellipse at 72% 0,#18181d,transparent 58%),#0a0a0
   <div class="actions"><button type="button" class="btn soft" id="allServers">Все серверы</button><button type="button" class="btn" id="chooseServer">Выбрать</button></div>
 </dialog>
 
+<dialog class="modal route-modal" id="deviceDialog" aria-labelledby="deviceTitle">
+  <div class="rowhead"><h2 id="deviceTitle">HWID подписки</h2><button class="iconbtn" data-close="deviceDialog" aria-label="Закрыть"><svg><use href="#close"/></svg></button></div>
+  <p class="help" id="deviceHint"></p>
+  <label for="deviceSource">Провайдер</label>
+  <select id="deviceSource" style="width:100%"></select>
+  <p class="help" style="margin:14px 0">При включении клиент отправит этому провайдеру постоянный ID установки и обновит подписку. Это может занять место в лимите устройств.</p>
+  <button type="button" class="btn soft" id="forgetEmpty" hidden>Удалить пустую подписку</button>
+  <p class="error-text" id="deviceError" role="status"></p>
+  <div class="actions"><button type="button" class="btn soft" data-close="deviceDialog">Закрыть</button><button type="button" class="btn soft" id="deviceOff">Выключить</button><button type="button" class="btn" id="deviceApply">Включить и обновить</button></div>
+</dialog>
 <dialog class="modal activation" id="importDialog" aria-labelledby="importTitle">
   <span class="about-logo"><img src="/brand/ping.png" alt=""></span>
   <h2 id="importTitle">Добавить подписку</h2>
@@ -563,6 +577,10 @@ body{background:radial-gradient(ellipse at 72% 0,#18181d,transparent 58%),#0a0a0
   <form id="importForm">
     <label for="key">Ссылка или список серверов</label>
     <textarea id="key" placeholder="https://…" required spellcheck="false" autocomplete="off" maxlength="4194304" style="min-height:44px;height:48px;max-height:180px;resize:vertical"></textarea>
+    <div id="hwidChoice" hidden style="margin-top:12px">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:0"><input type="checkbox" id="hwidConsent" style="width:16px;height:16px;padding:0;accent-color:#c5c6e0"/>Отправлять HWID</label>
+      <p class="help" id="hwidNotice" style="margin:5px 0 0"></p>
+    </div>
     <p id="formError" class="error-text" role="alert"></p>
     <div class="actions"><label class="btn soft pick" style="display:inline-flex;align-items:center;margin:0 auto 0 0">Из файла<input id="feedFile" type="file" accept=".json,.yaml,.yml,.txt,.conf"></label><button type="button" class="btn soft" data-close="importDialog">Отмена</button><button class="btn" id="importBtn">Добавить</button></div>
   </form>
@@ -634,7 +652,7 @@ window.chrome.webview.addEventListener('message',e=>{
 $('feedFile').onchange=async e=>{
  const file=e.target.files[0];e.target.value='';if(!file)return;
  if(file.size>4194304){$('formError').textContent='Размер файла превышает 4 МБ.';return;}
- $('key').value=await file.text();
+ $('key').value=await file.text();syncConsent();
 };
 function say(text){clearTimeout(toastTimer);$('toast').textContent=text;$('toast').hidden=false;toastTimer=setTimeout(()=>$('toast').hidden=true,5500)}
 function paintPage(p){page=p;document.querySelectorAll('main>.page').forEach(e=>e.hidden=e.id!==p);document.querySelectorAll('[data-page]').forEach(b=>{b.classList.toggle('current',b.dataset.page===p);b.setAttribute('aria-current',b.dataset.page===p?'page':'false')});if(p==='settings')renderRouting()}
@@ -705,7 +723,55 @@ $('railAccess').onclick = () => {
   showPage('about');
 };
 
+function syncConsent(){
+  const raw=$('key').value.trim();
+  $('hwidConsent').checked=false;
+  $('hwidChoice').hidden=true;
+  if(!/^https:\/\/[^\s]+$/i.test(raw))return;
+  try{
+    const url=new URL(raw);
+    if(url.username||url.password)return;
+    $('hwidNotice').textContent=url.host+' получит постоянный ID этой установки. Это может занять место в лимите устройств.';
+    $('hwidChoice').hidden=false;
+  }catch{}
+}
+$('key').addEventListener('input',syncConsent);
+function pickedSource(){return state.sources?.find(x=>x.index===Number($('deviceSource').value));}
+function deviceDetails(){
+  const src=pickedSource();if(!src)return;
+  $('deviceHint').textContent=src.count===0?'Вместо серверов провайдер вернул служебные сообщения. Можно повторить запрос с HWID.':'Выберите подписку, для которой нужно изменить отправку HWID.';
+  $('deviceOff').hidden=!src.enabled;
+  $('forgetEmpty').hidden=src.count!==0;
+  $('deviceApply').textContent=src.enabled?'Обновить с HWID':'Включить и обновить';
+  $('deviceError').textContent='';
+}
+function openDevice(){
+  if(locked()||state.importing){say('Сначала отключитесь и дождитесь завершения загрузки.');return;}
+  if(!state.sources?.length)return;
+  const src=state.sources.find(x=>x.count===0)||state.sources.find(x=>x.index===Number(state.selected?.split('-')[0]))||state.sources[0];
+  $('deviceSource').replaceChildren(...state.sources.map((v,i)=>new Option((i+1)+'. '+v.host+' · '+v.count+' серв. · HWID '+(v.enabled?'вкл.':'выкл.'),v.index,false,v.index===src.index)));
+  deviceDetails();$('deviceDialog').showModal();
+}
+$('deviceOpen').onclick=openDevice;
+$('forgetEmpty').onclick=()=>{
+  const src=pickedSource();
+  if(src&&src.count===0&&confirm('Удалить сохранённую ссылку '+src.host+' с этого компьютера?'))send('forgetEmpty',{index:src.index});
+};
+$('deviceSource').onchange=deviceDetails;
+$('deviceOff').onclick=()=>send('hwid',{index:pickedSource().index,enabled:false});
+$('deviceApply').onclick=()=>send('hwid',{index:pickedSource().index,enabled:true});
+function showDevices(s){
+  const sources=s.sources||[];
+  $('deviceBar').hidden=!sources.length;
+  $('deviceSummary').textContent=sources.some(x=>!x.count)?'Есть подписки без доступных серверов.':'С HWID: '+sources.filter(x=>x.enabled).length+' из '+sources.length;
+  $('forgetEmpty').disabled=$('deviceSource').disabled=$('deviceApply').disabled=$('deviceOff').disabled=!!s.importing;
+  if(!$('deviceDialog').open)return;
+  if(s.action==='imported'||s.action==='hwidSaved')$('deviceDialog').close();
+  if(s.action==='importing')$('deviceError').textContent='Обновляем подписку…';
+  if(s.action==='importError'||s.action==='error'){deviceDetails();$('deviceError').textContent=s.notice;}
+}
 function openImport(forRefresh = false) {
+  syncConsent();
   if (state.importing) return;
   if (!forRefresh && locked()) { say('Сначала отключите соединение.'); return; }
   $('importTitle').textContent = forRefresh ? 'Обновить подписку' : 'Добавить подписку';
@@ -1140,7 +1206,7 @@ setInterval(()=>{
   $('updateBody').textContent='Перезапуск через '+remaining+' с. Подписки и правила сохранятся.';
   if(remaining===0)installRelease();
 },1000);
-window.receive=function(s){const old=state;state=s;renderRelease();
+window.receive=function(s){const old=state;state=s;renderRelease();showDevices(s);
 paintAppearance(s.appearance || defaultAppearance);
 $('version').textContent=s.version?'v'+s.version:'';
 $('aboutVersion').textContent=s.version?'v'+s.version:'—';
@@ -1191,7 +1257,9 @@ if(s.action==='apps')renderAppPicks();
 $('test').disabled=s.testing||locked()||!s.profiles.length;
 $('test').textContent=s.testing?'Проверяем…':'Проверить';
 $('diag').textContent=s.testing?'Проверяем конфигурацию…':s.diagnostic===true?'Конфигурация принята ядром.':s.diagnostic===false?'Ядро не приняло настройки.':'Проверить настройки выбранного сервера в sing-box.';
-if(s.action==='init'&&!s.profiles.length&&!$('importDialog').open)openImport();
+if(s.action==='init'&&!s.profiles.length&&!$('importDialog').open){
+  if(s.sources?.length)openDevice();else openImport();
+}
 };
 document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>showPage(b.dataset.page));document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.close).close());
 $('importDialog').addEventListener('close',()=>{$('key').value='';$('formError').textContent=''});
@@ -1215,7 +1283,7 @@ $('importForm').onsubmit=e=>{
   e.preventDefault();
   const link=$('key').value.trim();
   $('importBtn').disabled=true;
-  send('import',{link});
+  send('import',{link,hwid:!$('hwidChoice').hidden&&$('hwidConsent').checked});
 };
 $('removeConfirm').onclick=()=>send('remove',{id:target});
 $('test').onclick=()=>send('test');setInterval(clock,1000);

@@ -2,6 +2,8 @@ using System;
 using System.IO;
 using System.Text;
 using System.Net;
+using System.Net.Http;
+using System.Threading.Tasks;
 using System.Net.Sockets;
 using System.Threading;
 using System.Linq;
@@ -13,7 +15,7 @@ class Tests {
     [STAThread] public static void Main(string[] args){
         if(!args.Contains("--ui"))Console.InputEncoding=new UTF8Encoding(true);
         if(args.Contains("--live")){
-            var last=Updates.Latest(new Version(1,0,1,0));
+            var last=Updates.Latest(new Version(1,1,0,0));
             Assert(last!=null&&last.Version==Updates.Current);
             Updates.Verify(Path.GetFullPath("build/PlusInternet.exe"),last);
             var file=Updates.Download(last,Path.GetFullPath("build"));
@@ -28,6 +30,7 @@ class Tests {
         const string id="12345678-1234-4234-8234-123456789abc";
         string a="vless://"+id+"@example.com:443?security=tls&type=ws&host=edge.example.com&path=%2Fws#Test";
         string b="trojan://abc@example.com:443?security=tls&type=grpc&serviceName=test";
+        CheckHwid(a);
         var links=new[]{a,b,
             "[{\"remarks\":\"Example\",\"outbounds\":[{\"protocol\":\"vless\",\"settings\":{\"vnext\":[{\"address\":\"example.com\",\"port\":443,\"users\":[{\"id\":\""+id+"\"}]}]},\"streamSettings\":{\"network\":\"ws\",\"security\":\"tls\",\"wsSettings\":{\"path\":\"/ws\"}}}]}]","ss://"+B64("aes-128-gcm:abc")+"@example.com:443","hy2://pass@example.com:443","tuic://"+id+":pass@example.com:443",
             "vmess://"+B64("{\"ps\":\"test\",\"add\":\"example.com\",\"port\":\"443\",\"id\":\""+id+"\",\"net\":\"ws\",\"tls\":\"tls\"}"),
@@ -70,6 +73,59 @@ class Tests {
         }finally{Engine.Stop(p);}
         if(args.Contains("--ui"))Ui(a.Replace("#Test","#%F0%9F%87%AB%F0%9F%87%AE%20Finland%20%C2%B7%20Demo"),c.Port);
     }
+    class Provider:HttpMessageHandler {
+        public Func<HttpRequestMessage,HttpResponseMessage> Respond;
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage req,CancellationToken cancel){
+            return Task.FromResult(Respond(req));
+        }
+    }
+    static void CheckHwid(string link){
+        var settings=Settings.Fresh();
+        const string url="https://sub.example.com/a";
+        Settings.TestPath=Path.GetFullPath("build/device-test.dat");
+        try{
+            var fake=link.Replace("example.com:443","0.0.0.0:1").Replace("#Test","#HWID");
+            try{Import.Parse(B64(fake+"\n"+fake));throw new Exception("Placeholder accepted");}
+            catch(SubscriptionError e){Assert(e.Message==Import.NeedId);}
+            var handler=new Provider{Respond=req=>{
+                Assert(!req.Headers.Contains("x-hwid"));
+                return new HttpResponseMessage(HttpStatusCode.OK){Content=new StringContent(B64(fake+"\n"+link))};
+            }};
+            var first=Import.Load(url,settings,false,handler).GetAwaiter().GetResult();
+            Assert(!first.SendHwid&&first.Nodes.Count==1&&first.Skipped==1&&settings.DeviceSeed==null);
+            first.Nodes[0].Outbound["server"]="0.0.0.0";first.Nodes[0].Name="HWID";
+            settings.Feeds.Add(first);settings.Save();settings=Settings.Load();
+            Assert(settings.Feeds[0].Url==url&&settings.Feeds[0].Nodes.Count==0);
+            string id=null;
+            handler=new Provider{Respond=req=>{
+                id=req.Headers.GetValues("x-hwid").Single();
+                Assert(System.Text.RegularExpressions.Regex.IsMatch(id,"^[a-zA-Z0-9=-]{10,64}$"));
+                Assert(req.Headers.GetValues("x-device-os").Single()=="Windows");
+                Assert(req.Headers.UserAgent.ToString().Contains("PlusInternetOpen/"));
+                return new HttpResponseMessage(HttpStatusCode.OK){Content=new StringContent(link)};
+            }};
+            var accepted=Import.Load(url,settings,true,handler).GetAwaiter().GetResult();
+            settings.Feeds[0]=accepted;settings.Save();settings=Settings.Load();
+            Assert(settings.Feeds.Single().SendHwid&&settings.DeviceId(new Uri(url))==id);
+            Assert(settings.DeviceId(new Uri("https://sub.example.com/new"))==id);
+            Assert(settings.DeviceId(new Uri("https://other.example.com"))!=id);
+            foreach(string header in new[]{"x-hwid-not-supported","x-hwid-limit","x-hwid-max-devices-reached"}){
+                handler=new Provider{Respond=req=>{
+                    var r=new HttpResponseMessage(HttpStatusCode.Forbidden);r.Headers.Add(header,"true");return r;
+                }};
+                try{Import.Load(url,settings,true,handler).GetAwaiter().GetResult();throw new Exception("Provider error ignored");}
+                catch(SubscriptionError e){Assert(e.Message==(header=="x-hwid-not-supported"?Import.Refused:Import.LimitReached));}
+            }
+            int requests=0;
+            handler=new Provider{Respond=req=>{
+                requests++;
+                var r=new HttpResponseMessage(HttpStatusCode.Redirect);r.Headers.Location=new Uri("https://other.example.com/");return r;
+            }};
+            try{Import.Load(url,settings,true,handler).GetAwaiter().GetResult();throw new Exception("Cross-origin redirect accepted");}
+            catch(SubscriptionError){Assert(requests==1);}
+            Console.WriteLine("HWID consent, persistence, provider isolation, redirects, limits and placeholder migration OK");
+        }finally{if(File.Exists(Settings.TestPath))File.Delete(Settings.TestPath);}
+    }
     static void CheckUpdater(){
         string meta="v1.10.0\nfalse\nfalse\nPlusInternet.exe\n123\n50000000\nsha256:"+new string('a',64)+"\n";
         var newer=Updates.Parse(meta,new Version(1,9,0,0));Assert(newer.Label=="1.10.0");
@@ -94,6 +150,12 @@ class Tests {
         Application.EnableVisualStyles();
         var settings=Settings.Fresh();settings.Port=port;
         var app=new App(settings,false,true);
+        app.TestProvider=()=>new Provider{Respond=req=>{
+            if(!req.Headers.Contains("x-hwid")){
+                var error=new HttpResponseMessage(HttpStatusCode.Forbidden);error.Headers.Add("x-hwid-not-supported","true");return error;
+            }
+            return new HttpResponseMessage(HttpStatusCode.OK){Content=new StringContent(link)};
+        }};
         app.StartPosition=FormStartPosition.Manual;app.Left=-1400;app.ShowInTaskbar=false;
         app.Shown+=async(s,e)=>{
             try{
@@ -141,7 +203,23 @@ class Tests {
                 await web.ExecuteScriptAsync("$('postpone').click()");
                 await System.Threading.Tasks.Task.Delay(1250);
                 Assert(await web.ExecuteScriptAsync("!$('updateDialog').open")=="true");
-                Console.WriteLine("WebView2 import, routing, proxy, update settings and deferral OK");
+                await web.ExecuteScriptAsync("state.update.ready=false;openImport();$('key').value='https://sub.example.com/example';syncConsent();$('importBtn').click()");
+                await Task.Delay(450);
+                Assert(await web.ExecuteScriptAsync("$('formError').textContent.includes('HWID')&&!$('hwidChoice').hidden&&!$('hwidConsent').checked")=="true");
+                await web.ExecuteScriptAsync("$('hwidConsent').click();$('importBtn').click()");
+                await Task.Delay(800);
+                Assert(await web.ExecuteScriptAsync("state.profiles.length===2&&state.sources[0].enabled")=="true");
+                await web.ExecuteScriptAsync("$('deviceOpen').click()");
+                await Task.Delay(400);
+                using(var file=File.Create("build/hwid.png"))await web.CapturePreviewAsync(Microsoft.Web.WebView2.Core.CoreWebView2CapturePreviewImageFormat.Png,file);
+                await web.ExecuteScriptAsync("$('deviceOff').click()");
+                await Task.Delay(300);
+                Assert(!Settings.Load().Feeds.Last().SendHwid);
+                await web.ExecuteScriptAsync("$('deviceOpen').click();$('deviceApply').click()");
+                await Task.Delay(600);
+                Assert(Settings.Load().Feeds.Last().SendHwid);
+                Assert(await web.ExecuteScriptAsync("state.profiles.length===2&&!$('deviceDialog').open")=="true");
+                Console.WriteLine("WebView2 import, routing, proxy, update settings, HWID consent and refresh OK");
                 app.Close();
             }catch(Exception err){Console.WriteLine(err);Environment.Exit(1);}
         };

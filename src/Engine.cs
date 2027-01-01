@@ -25,6 +25,27 @@ public class Direct {public Direct[] rules;public string[] domain_suffix;}
 public class Settings {
     public List<Feed> Feeds=new List<Feed>();
     public int FeedIndex,ServerIndex;
+    // The installation secret stays inside the encrypted profile. Never send it to the UI.
+    public string DeviceSeed;
+    internal string DeviceId(Uri source){
+        if(String.IsNullOrEmpty(DeviceSeed)){
+            DeviceSeed=Guid.NewGuid().ToString("N");
+            try{Save();}catch{DeviceSeed=null;throw;}
+        }
+        using(var mac=new HMACSHA256(Encoding.UTF8.GetBytes(DeviceSeed))){
+            var key=source.IdnHost.ToLowerInvariant()+":"+source.Port.ToString(CultureInfo.InvariantCulture);
+            return BitConverter.ToString(mac.ComputeHash(Encoding.UTF8.GetBytes("PlusInternetOpen/1/"+key))).Replace("-","").ToLowerInvariant();
+        }
+    }
+    internal void RepairFeeds(){
+        var active=Feeds.ElementAtOrDefault(FeedIndex);
+        var selected=active==null?null:active.Nodes.ElementAtOrDefault(ServerIndex);
+        foreach(var f in Feeds)Import.RemoveNotices(f);
+        Feeds.RemoveAll(f=>f.Url==null&&f.Nodes.Count==0);
+        if(active==null||active.Nodes.Count==0)active=Feeds.FirstOrDefault(f=>f.Nodes.Count>0);
+        FeedIndex=Math.Max(0,Feeds.IndexOf(active));
+        ServerIndex=active==null?0:Math.Max(0,active.Nodes.IndexOf(selected));
+    }
     public bool Tun=true,Split=true,RussianVpn=false,Minimize=true,AutoUpdate=true;
     public int Port=2080;
     public string CustomVpn="",CustomDirect="";
@@ -46,7 +67,8 @@ public class Settings {
     public static Settings Load(){
         if(!File.Exists(FileName))return Fresh();
         var raw=ProtectedData.Unprotect(File.ReadAllBytes(FileName),null,DataProtectionScope.CurrentUser);
-        return Json().Deserialize<Settings>(Encoding.UTF8.GetString(raw));
+        var settings=Json().Deserialize<Settings>(Encoding.UTF8.GetString(raw));
+        settings.RepairFeeds();return settings;
     }
     public void Save(){
         string file=FileName;Directory.CreateDirectory(Path.GetDirectoryName(file));

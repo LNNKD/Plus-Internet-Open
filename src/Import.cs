@@ -25,8 +25,31 @@ public class Feed {
     public List<Node> Nodes {get;set;}
     public DateTime Updated {get;set;}
     public int Skipped {get;set;}
+    public bool SendHwid {get;set;}
+}
+public sealed class SubscriptionError:Exception {
+    public SubscriptionError(string message):base(message){}
 }
 public class Import {
+    public const string NeedId="Провайдер требует HWID. Включите его для этой подписки и повторите загрузку.";
+    public const string LimitReached="Провайдер сообщил, что лимит устройств исчерпан. Проверьте устройства в личном кабинете провайдера.";
+    public const string Refused="Провайдер не принял HWID или не поддерживает этот клиент. Уточните совместимость у провайдера.";
+    static bool Flag(HttpResponseMessage r,string name){
+        IEnumerable<string> values;
+        return r.Headers.TryGetValues(name,out values)&&values.Any(x=>x.Trim().Equals("true",StringComparison.OrdinalIgnoreCase)||x.Trim()=="1");
+    }
+    internal static bool RemoveNotices(Feed f){
+        bool id=false;
+        f.Skipped+=f.Nodes.RemoveAll(n=>{
+            IPAddress a;
+            if(!IPAddress.TryParse(n.Host,out a))return false;
+            if(a.IsIPv4MappedToIPv6)a=a.MapToIPv4();
+            if(!a.Equals(IPAddress.Any)&&!a.Equals(IPAddress.IPv6Any))return false;
+            if((n.Name??"").IndexOf("HWID",StringComparison.OrdinalIgnoreCase)>=0)id=true;
+            return true;
+        });
+        return id;
+    }
     public const int Limit=4*1024*1024;
     public static Map M(params object[] pairs){
         var m=new Map(); for(int i=0;i<pairs.Length;i+=2)m[(string)pairs[i]]=pairs[i+1]; return m;
@@ -182,19 +205,34 @@ public class Import {
             var l=line.Trim(); if(l==""||l.StartsWith("#"))continue;
             try{f.Nodes.Add(Link(l));}catch(Exception){f.Skipped++;}
         }
+        int received=f.Nodes.Count;
+        bool needs=RemoveNotices(f);
+        if(received>0&&f.Nodes.Count==0)throw new SubscriptionError(needs?NeedId:"Вместо серверов провайдер вернул служебные сообщения. Проверьте доступ к подписке.");
         if(f.Nodes.Count==0||f.Nodes.Count>3000)throw new FormatException();
         f.Name=f.Nodes.Count==1?f.Nodes[0].Name:"Локальный список";return f;
     }
-    public static async Task<Feed> Load(string value){
+    public static async Task<Feed> Load(string value,Settings settings,bool sendHwid,HttpMessageHandler transport=null){
         string s=value.Trim();
         if(s.Contains("\n")||!s.StartsWith("https://",StringComparison.OrdinalIgnoreCase))return await Task.Run(()=>Parse(s));
         var original=new Uri(s);var url=original;
-        using(var client=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false,AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate}))
+        if(original.Scheme!="https"||original.UserInfo!="")throw new FormatException();
+        using(var client=new HttpClient(transport??new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false,AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate}))
         using(var cts=new CancellationTokenSource(TimeSpan.FromSeconds(25))){
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("v2rayN/7.0 PlusInternetOpen/1.0");
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("PlusInternetOpen/"+Updates.Label+" (Windows; x64)");
+            string hwid=sendHwid?settings.DeviceId(original):null;
             for(int i=0;i<5;i++){
                 if(url.Scheme!="https"||url.UserInfo!="")throw new FormatException();
-                using(var r=await client.GetAsync(url,HttpCompletionOption.ResponseHeadersRead,cts.Token)){
+                using(var request=new HttpRequestMessage(HttpMethod.Get,url)){
+                if(sendHwid){
+                    if(original.IdnHost!=url.IdnHost||original.Port!=url.Port)
+                        throw new SubscriptionError("Ссылка перенаправляет на другой домен или порт. HWID туда не отправлен. Используйте прямую ссылку провайдера.");
+                    request.Headers.Add("x-hwid",hwid);
+                    request.Headers.Add("x-device-os","Windows");
+                    request.Headers.Add("x-device-model","Windows PC");
+                }
+                using(var r=await client.SendAsync(request,HttpCompletionOption.ResponseHeadersRead,cts.Token)){
+                    if(Flag(r,"x-hwid-max-devices-reached")||Flag(r,"x-hwid-limit"))throw new SubscriptionError(LimitReached);
+                    if(Flag(r,"x-hwid-not-supported"))throw new SubscriptionError(sendHwid?Refused:NeedId);
                     if((int)r.StatusCode>=300&&(int)r.StatusCode<400&&r.Headers.Location!=null){url=new Uri(url,r.Headers.Location);continue;}
                     r.EnsureSuccessStatusCode();
                     using(var stream=await r.Content.ReadAsStreamAsync())
@@ -203,9 +241,12 @@ public class Import {
                         while((n=await stream.ReadAsync(bytes,0,bytes.Length,cts.Token))>0){
                             if(buf.Length+n>Limit)throw new FormatException();buf.Write(bytes,0,n);
                         }
-                        var f=await Task.Run(()=>Parse(Encoding.UTF8.GetString(buf.ToArray())));
-                        f.Name=original.Host;f.Url=s;return f;
+                        Feed f;
+                        try{f=await Task.Run(()=>Parse(Encoding.UTF8.GetString(buf.ToArray())));}
+                        catch(SubscriptionError err){if(sendHwid&&err.Message==NeedId)throw new SubscriptionError(Refused);throw;}
+                        f.Name=original.Host;f.Url=s;f.SendHwid=sendHwid;return f;
                     }
+                }
                 }
             }
         }
