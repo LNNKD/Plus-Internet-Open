@@ -1,4 +1,4 @@
-param([switch]$Test,[switch]$Ui)
+param([switch]$Test,[switch]$Ui,[switch]$Live)
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 New-Item -ItemType Directory -Force -Path cache,dist,build | Out-Null
@@ -23,13 +23,23 @@ Copy-Item README.md,THIRD-PARTY.md dist -Force
 $fx="$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
 $opts=@('/nologo','/optimize+','/platform:x64','/codepage:65001','/r:dist/Microsoft.Web.WebView2.Core.dll,dist/Microsoft.Web.WebView2.WinForms.dll,System.Web.Extensions.dll,System.Web.dll,System.Security.dll,System.Net.Http.dll,System.Drawing.dll,System.Windows.Forms.dll,dist/YamlDotNet.dll','/resource:src/presets.json,presets','/resource:src/direct.json,direct')
 foreach ($item in (Get-ChildItem src/ui/* -File -Exclude *.txt)) { $opts+="/resource:$($item.FullName),$($item.Name)" }
-& "$fx\csc.exe" @opts /target:winexe /out:dist/PlusInternet.exe /win32icon:src/plus.ico /win32manifest:src/app.manifest src\*.cs
+& "$fx\csc.exe" @opts /target:winexe /out:dist/PlusClient.exe /win32icon:src/plus.ico /win32manifest:src/app.manifest src\*.cs
 if ($LASTEXITCODE) {throw 'Build failed'}
 if ($Test) {
     & "$fx\csc.exe" @opts /target:exe /main:Tests /out:dist/Tests.exe src\*.cs tests\*.cs
     if ($LASTEXITCODE) {throw 'Test build failed'}
-    try { if ($Ui) { & .\dist\Tests.exe --ui } else { & .\dist\Tests.exe }; if ($LASTEXITCODE) {throw 'Tests failed'} }
+    try { if ($Live) { & .\dist\Tests.exe --live } elseif ($Ui) { & .\dist\Tests.exe --ui } else { & .\dist\Tests.exe }; if ($LASTEXITCODE) {throw 'Tests failed'} }
     finally { Remove-Item -LiteralPath dist/Tests.exe -ErrorAction SilentlyContinue }
 }
-Compress-Archive -Path dist/* -DestinationPath build/PlusInternet-Windows-x64.zip -Force
-Get-FileHash build/PlusInternet-Windows-x64.zip | Format-List
+if ($Live) { return }
+$files=@('PlusClient.exe','sing-box.exe','wintun.dll','WebView2Loader.dll','Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.WinForms.dll','YamlDotNet.dll','README.md','THIRD-PARTY.md','GEIST-OFL.txt','GPL-3.0.txt','NOTO-EMOJI-LICENSE.txt','SING-BOX-LICENSE.txt','WEBVIEW2-LICENSE.txt','WINTUN-LICENSE.txt')
+$files | ForEach-Object { "$((Get-FileHash -LiteralPath "dist/$_").Hash) $_" } | Set-Content -Encoding ascii build/manifest.txt
+Compress-Archive -LiteralPath @($files | ForEach-Object {"dist/$_"}) -DestinationPath build/runtime.zip -Force
+& "$fx\csc.exe" /nologo /optimize+ /platform:x64 /codepage:65001 /target:winexe /out:build/PlusInternet.exe /win32icon:src/plus.ico /win32manifest:src/app.manifest /r:System.IO.Compression.dll,System.Windows.Forms.dll /resource:build/runtime.zip,bundle /resource:build/manifest.txt,manifest launcher\Launcher.cs src\Version.cs
+if ($LASTEXITCODE) {throw 'Single file build failed'}
+if ($Test) {
+    $testRun=Start-Process -FilePath "$PSScriptRoot\build\PlusInternet.exe" -ArgumentList '--probe' -PassThru -Wait -WindowStyle Hidden
+    if ($testRun.ExitCode) {throw 'Single file startup failed'}
+}
+"$((Get-FileHash build/PlusInternet.exe).Hash.ToLowerInvariant())  PlusInternet.exe" | Set-Content -Encoding ascii build/SHA256SUMS.txt
+Get-Content build/SHA256SUMS.txt

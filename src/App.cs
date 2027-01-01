@@ -15,7 +15,7 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using Map=System.Collections.Generic.Dictionary<string,object>;
 
-class App:Form {
+partial class App:Form {
     const string LocalSite="https://plus.localhost/";
     internal readonly WebView2 view=new WebView2();
     Settings c;
@@ -39,7 +39,7 @@ class App:Form {
     }}
     static string Id(int i,int j){return i+"-"+j;}
     public App(Settings settings,bool connect,bool test=false){
-        c=settings;auto=connect;Text="PlusVPN";ClientSize=new Size(960,708);MinimumSize=new Size(800,630);
+        c=settings;auto=connect;testMode=test;Text="PlusVPN";ClientSize=new Size(960,708);MinimumSize=new Size(800,630);
         StartPosition=FormStartPosition.CenterScreen;
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         BackColor=Color.FromArgb(10,10,10);
@@ -53,15 +53,18 @@ class App:Form {
             menu.Items.Add("Выход",null,(s,e)=>Quit());
         }
         FormClosing+=(s,e)=>{
+            if(installing&&!exit){e.Cancel=true;return;}
             if(c.Minimize&&!exit&&!test&&e.CloseReason==CloseReason.UserClosing){e.Cancel=true;Hide();return;}
+            releaseClock.Stop();Updates.Discard(staged);
             timer.Stop();Disconnect();if(tray!=null)tray.Dispose();
         };
         timer.Tick+=(s,e)=>Tick();
+        releaseClock.Tick+=async(s,e)=>{if(c.AutoUpdate)await CheckRelease(false);};
         Shown+=async(s,e)=>{
             try{await Init(test);}
             catch(Exception err){
                 if(test){Console.WriteLine(err);Environment.Exit(1);}
-                MessageBox.Show("Не удалось открыть интерфейс. Проверьте WebView2 Runtime и распакуйте весь архив.","PlusVPN");Quit();
+                MessageBox.Show("Не удалось открыть интерфейс. Проверьте WebView2 Runtime и перезапустите PlusInternet.exe.","PlusVPN");Quit();
             }
         };
     }
@@ -103,7 +106,7 @@ class App:Form {
             id=Id(i,j),name=n.Name,host=n.Host,port=n.Port,transport=n.Type,
             security=n.Outbound.ContainsKey("tls")?(((Map)n.Outbound["tls"]).ContainsKey("reality")?"reality":"tls"):"none"
         })).ToArray();
-        Send(new{action,notice,version="1.0.1",profiles,selected=Id(c.FeedIndex,c.ServerIndex),appearance=c.Appearance,
+        Send(new{action,notice,version=Updates.Label,update=UpdateState(),profiles,selected=Id(c.FeedIndex,c.ServerIndex),appearance=c.Appearance,
             rules=new{enabled=c.Split},routing=c.Routing,admin=Admin,tray=c.Minimize,mode=c.Tun?"tun":"proxy",port=c.Port,
             phase=starting?"starting":core!=null?"online":"idle",since,rate,ip,ipPending,pings,pending,apps,testing,diagnostic,
             importing,hasSubscription=c.Feeds.Any(f=>f.Url!=null),importReport=report});
@@ -131,7 +134,7 @@ class App:Form {
         if(starting||core!=null||importing||Selected==null)return;
         if(c.Tun&&!Admin){
             c.Save();
-            try{Process.Start(new ProcessStartInfo(Application.ExecutablePath,"--connect"){UseShellExecute=true,Verb="runas"});Quit();}
+            try{Process.Start(new ProcessStartInfo(Updates.Launcher??Application.ExecutablePath,"--connect"){UseShellExecute=true,Verb="runas"});Quit();}
             catch{Post("error","Для TUN нужны права администратора. Можно выбрать локальный прокси.");}
             return;
         }
@@ -213,8 +216,19 @@ class App:Form {
     }
     async Task Dispatch(Map m){
         string cmd=Import.S(m,"cmd");
+        if(installing)return;
         switch(cmd){
-            case "init":Post("init");if(auto){auto=false;await Connect();}return;
+            case "init":
+                Post("init");
+                if(auto){auto=false;await Connect();}
+                if(!testMode&&!releaseClock.Enabled){releaseClock.Start();if(c.AutoUpdate)await CheckRelease(false);}
+                return;
+            case "autoUpdate":
+                c.AutoUpdate=(bool)m["enabled"];c.Save();Post();
+                if(c.AutoUpdate&&!testMode)await CheckRelease(false);
+                return;
+            case "checkUpdate":await CheckRelease(true);return;
+            case "installUpdate":await InstallRelease();return;
             case "exit":Quit();return;
             case "disconnect":Disconnect();Post();return;
             case "connect":await Connect();return;
@@ -267,15 +281,24 @@ class App:Form {
         }
     }
     [STAThread] static void Main(string[] args){
+        if(args.Contains("--probe")){
+            try{
+                Engine.CheckFiles();
+                if(!Settings.Resource("index.html").Contains("importDialog"))throw new InvalidDataException();
+                Settings.Fresh();Assembly.Load("YamlDotNet");Assembly.Load("Microsoft.Web.WebView2.WinForms");
+                CoreWebView2Environment.GetAvailableBrowserVersionString(null);
+            }catch{Environment.ExitCode=1;}
+            return;
+        }
         Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
         ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
         try{
             using(var mutex=new System.Threading.Mutex(false,@"Local\PlusInternetOpen-"+WindowsIdentity.GetCurrent().User.Value)){
                 bool acquired=false;
-                try{acquired=mutex.WaitOne(args.Contains("--connect")?7000:0);}catch(System.Threading.AbandonedMutexException){acquired=true;}
+                try{acquired=mutex.WaitOne(args.Contains("--updated")?30000:args.Contains("--connect")?10000:0);}catch(System.Threading.AbandonedMutexException){acquired=true;}
                 if(!acquired){MessageBox.Show("PlusVPN уже запущен. Откройте его рядом с часами.");return;}
                 try{Application.Run(new App(Settings.Load(),args.Contains("--connect")));}finally{mutex.ReleaseMutex();}
             }
-        }catch{MessageBox.Show("Не удалось открыть приложение. Распакуйте все файлы архива и проверьте доступ к локальному профилю Windows.","PlusVPN");}
+        }catch{MessageBox.Show("Не удалось открыть приложение. Проверьте доступ к локальному профилю Windows.","PlusVPN");}
     }
 }

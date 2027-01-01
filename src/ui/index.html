@@ -369,7 +369,8 @@ body{background:radial-gradient(ellipse at 72% 0,#18181d,transparent 58%),#0a0a0
 <footer class="sidebar-status" aria-label="Локальный профиль">
   <span class="access-tag access-active"><span class="access-dot"></span><span class="access-caption">Профиль</span><strong class="access-time">Локальный</strong></span>
   <button id="railAccess" class="rail-access" type="button" aria-label="Локальный профиль" data-tip="Локальный профиль"><svg><use href="#lock"/></svg></button>
-  <div class="sidebar-update-meta"><span id="version"></span></div>
+  <div class="sidebar-update-meta"><span id="version"></span><span id="updateStatus"></span></div>
+  <button type="button" class="update-rail" id="updateRail" data-tip="Проверить обновления" aria-label="Проверить обновления"><svg><use href="#nav-download"/></svg><span class="update-rail-label">Проверить обновления</span></button>
 </footer>
 <button id="collapseNav" class="nav-collapse" type="button" aria-controls="mainNav" aria-expanded="false" aria-label="Развернуть меню" data-tip="Развернуть меню">
   <svg aria-hidden="true"><use href="#nav-collapse-icon"/></svg><span class="nav-label">Свернуть меню</span>
@@ -502,6 +503,17 @@ body{background:radial-gradient(ellipse at 72% 0,#18181d,transparent 58%),#0a0a0
       <div><h2>Сворачивать в трей</h2><p class="help">При закрытии окна соединение остаётся активным. Открыть приложение или выйти можно через значок в трее.</p></div>
       <button id="traySetting" class="route-toggle" type="button" role="switch" aria-label="Сворачивать в трей" aria-checked="true"></button>
     </div>
+    <div class="sheet" style="padding:17px 19px;margin:12px 0">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+        <h2>Автообновление</h2>
+        <button id="autoupdate" class="route-toggle" type="button" role="switch" aria-label="Автообновление приложения" aria-checked="true"></button>
+      </div>
+      <p class="help" id="updateHint" style="margin-top:5px">GitHub Releases · при запуске и каждые 6 часов</p>
+      <div style="display:flex;align-items:center;gap:15px;margin-top:12px">
+        <button class="btn soft" type="button" id="checkUpdate" style="white-space:nowrap">Проверить сейчас</button>
+        <p class="help" id="releaseMessage" role="status" style="margin:0"></p>
+      </div>
+    </div>
     <div class="sheet about-card">
       <span class="about-logo"><img src="/brand/ping.png" alt=""></span>
       <div><h2>О программе</h2><p class="help">PlusVPN · локальная версия для Windows.</p></div>
@@ -597,6 +609,12 @@ body{background:radial-gradient(ellipse at 72% 0,#18181d,transparent 58%),#0a0a0
   </form>
 </dialog>
 <dialog class="modal" id="routeRemoveDialog"><h2 id="routeRemoveTitle">Удалить?</h2><p id="routeRemoveName" class="help"></p><div class="actions"><button class="btn soft" type="button" data-close="routeRemoveDialog">Отмена</button><button class="btn" id="routeRemoveConfirm" type="button">Удалить</button></div></dialog>
+<dialog class="modal" id="updateDialog" aria-labelledby="updateTitle">
+  <div class="update-lead"><span class="update-icon"><svg><use href="#nav-download"/></svg></span><h2 id="updateTitle">Обновление готово</h2></div>
+  <div class="update-versions"><span class="old-version" id="oldVersion"></span><svg><use href="#next"/></svg><span class="new-version" id="newVersion"></span></div>
+  <p class="update-body" id="updateBody"></p>
+  <div class="actions"><button type="button" class="btn soft" id="postpone">Позже</button><button type="button" class="btn light" id="installUpdate">Перезапустить</button></div>
+</dialog>
 <div class="toast" id="toast" role="status" hidden></div>
 <script>
 'use strict';
@@ -1057,7 +1075,72 @@ function serverTitle(name) {
 $('ping').onclick=()=>send('ping');function fmt(v){return v<1?"<1 мс":v.toLocaleString("ru")+" мс"}function rank(s){const r=state.pings?.[s.id];return r?.samples.length?r.median:Infinity}function renderList(){$('ping').disabled=!!state.pending||!state.profiles.length;const list=$('list');list.replaceChildren();if(!state.profiles.length){const e=document.createElement('div');e.className='sheet empty';e.innerHTML='<span class="symbol">'+icon('server')+'</span><h2>Серверов пока нет</h2><p>Вставьте ссылку на подписку от провайдера.</p>';list.append(e);return}const group=document.createElement('div');group.className='sheet server-list';list.append(group);
 const query=$('findServer').value.trim().toLowerCase();const found=state.profiles.filter(s=>(s.name+' '+s.host+' '+s.transport).toLowerCase().includes(query));if($('sortServer').value==='name')found.sort((a,b)=>a.name.localeCompare(b.name));if($('sortServer').value==='ping')found.sort((a,b)=>rank(a)-rank(b));if(!found.length)group.textContent='Серверы не найдены';for(const s of found){const row=document.createElement('div');row.className='server-row'+(s.id===state.selected?' picked':'');const b=document.createElement('button');b.className='server-select';b.disabled=state.phase==='stopping'||!!state.importing;b.innerHTML='<span class="symbol">'+icon('server')+'</span><span class="card-text"><strong></strong><span class="label"></span></span>';b.querySelector('strong').replaceChildren(...serverTitle(s.name));const host=s.host.includes(':')?'['+s.host+']':s.host;b.querySelector('.label').textContent=host+':'+s.port+' · '+s.transport.toUpperCase()+' · '+(s.security==='none'?'без TLS':s.security.toUpperCase());b.onclick=()=>send('select',{id:s.id});row.append(b);const ping=document.createElement('span');const ms=state.pings?.[s.id];const replies=ms?.samples||[];ping.textContent=replies.length?fmt(ms.median):ms===undefined?(state.pending?'…':'—'):'✕';ping.title=ms?ms.ip+' · '+replies.length+'/5 ответов'+(replies.length?' · ICMP: '+replies.map(fmt).join(', '):' · Нет ответа ICMP'):ms===null?'Не удалось выполнить замер':'Пять ICMP-запросов';if(ms){const count=document.createElement('small');count.className='loss';count.textContent=replies.length+'/5';ping.append(count)}row.append(ping);
 if(s.id===state.selected){const x=document.createElement('span');x.className='chosen';x.textContent='Выбран';row.append(x)}const del=document.createElement('button');del.className='iconbtn';del.setAttribute('aria-label','Удалить '+s.name);del.innerHTML=icon('delete');del.disabled=locked();del.onclick=()=>{target=s.id;$('removeName').textContent=s.name;$('removeDialog').showModal()};row.append(del);group.append(row)}}
-window.receive=function(s){const old=state;state=s;
+let delayed=false, manualCheck=false, remaining=0, applying=false;
+const updateDialog=$('updateDialog');
+const canInstall=()=>!locked()&&!state.importing&&!state.testing&&!state.pending&&!changed();
+function renderRelease(){
+  const u=state.update;if(!u)return;
+  if(state.action==='postponed'){applying=false;updateDialog.close();}
+  $('autoupdate').setAttribute('aria-checked',String(u.enabled));
+  $('autoupdate').disabled=u.status==='installing';
+  $('updateHint').textContent=u.enabled?'GitHub Releases · при запуске и каждые 6 часов':'Только ручная проверка в GitHub Releases';
+  $('releaseMessage').textContent=u.ready && locked()?'Обновление готово. Сначала отключите VPN.':u.message;
+  $('updateStatus').textContent=u.ready?'v'+u.version:'';
+  $('updateRail').classList.toggle('ready',u.ready);
+  $('updateRail').disabled=$('checkUpdate').disabled=u.busy;
+  const title=u.ready?'Установить '+u.version:u.busy?'Проверяем…':'Проверить сейчас';
+  $('checkUpdate').textContent=title;
+  $('updateRail').querySelector('span').textContent=title;
+  labelControl($('updateRail'),title);
+  if(u.status==='installing'){
+    $('updateTitle').textContent='Устанавливаем…';
+    $('updateBody').textContent=u.message;
+    $('postpone').disabled=$('installUpdate').disabled=true;
+  }else if(!u.ready && !u.busy){
+    applying=false;
+    if(updateDialog.open)updateDialog.close();
+    if(manualCheck){say(u.message);manualCheck=false;}
+  }
+}
+function offerUpdate(manual=false){
+  const u=state.update;
+  if(!u?.ready||applying||document.hidden||document.querySelector('dialog[open]'))return;
+  if(!manual&&(!u.enabled||delayed))return;
+  if(!canInstall()){
+    if(manual)say(locked()?'Сначала отключите VPN.':changed()?'Сохраните изменения правил.':'Дождитесь завершения операции.');
+    return;
+  }
+  $('oldVersion').textContent='v'+state.version;
+  $('newVersion').textContent='v'+u.version;
+  $('updateTitle').textContent='Обновление готово';
+  $('postpone').disabled=$('installUpdate').disabled=false;
+  remaining=manual||state.admin?0:20;
+  $('updateBody').textContent=remaining===0?'Для установки клиент перезапустится. Подписки и правила сохранятся.':'Перезапуск через 20 с. Подписки и правила сохранятся.';
+  updateDialog.showModal();
+  $('postpone').focus();
+}
+function installRelease(){
+  if(!canInstall()||!state.update?.ready||applying)return;
+  remaining=0;applying=true;send('installUpdate');
+}
+$('autoupdate').onclick=()=>{delayed=false;send('autoUpdate',{enabled:!state.update.enabled});};
+$('checkUpdate').onclick=$('updateRail').onclick=()=>{
+  if(state.update?.ready){offerUpdate(true);return;}
+  manualCheck=true;send('checkUpdate');
+};
+$('postpone').onclick=()=>updateDialog.close();
+updateDialog.onclose=()=>{delayed=true;remaining=0;};
+updateDialog.oncancel=e=>{if(applying)e.preventDefault();};
+$('installUpdate').onclick=installRelease;
+setInterval(()=>{
+  if(!updateDialog.open){offerUpdate(manualCheck);if(updateDialog.open)manualCheck=false;return;}
+  if(applying||document.hidden||remaining===0)return;
+  if(!canInstall()){updateDialog.close();return;}
+  remaining--;
+  $('updateBody').textContent='Перезапуск через '+remaining+' с. Подписки и правила сохранятся.';
+  if(remaining===0)installRelease();
+},1000);
+window.receive=function(s){const old=state;state=s;renderRelease();
 paintAppearance(s.appearance || defaultAppearance);
 $('version').textContent=s.version?'v'+s.version:'';
 $('aboutVersion').textContent=s.version?'v'+s.version:'—';

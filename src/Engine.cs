@@ -25,7 +25,7 @@ public class Direct {public Direct[] rules;public string[] domain_suffix;}
 public class Settings {
     public List<Feed> Feeds=new List<Feed>();
     public int FeedIndex,ServerIndex;
-    public bool Tun=true,Split=true,RussianVpn=false,Minimize=true;
+    public bool Tun=true,Split=true,RussianVpn=false,Minimize=true,AutoUpdate=true;
     public int Port=2080;
     public string CustomVpn="",CustomDirect="";
     public Presets Routing;

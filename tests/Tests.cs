@@ -12,6 +12,16 @@ class Tests {
     static string B64(string s){return Convert.ToBase64String(Encoding.UTF8.GetBytes(s));}
     [STAThread] public static void Main(string[] args){
         if(!args.Contains("--ui"))Console.InputEncoding=new UTF8Encoding(true);
+        if(args.Contains("--live")){
+            var last=Updates.Latest(new Version(1,0,1,0));
+            Assert(last!=null&&last.Version==Updates.Current);
+            Updates.Verify(Path.GetFullPath("build/PlusInternet.exe"),last);
+            var file=Updates.Download(last,Path.GetFullPath("build"));
+            try{Assert(Updates.Run(file,"--probe"));Console.WriteLine("Downloaded GitHub release v"+last.Label+" verified and started");}
+            finally{Updates.Discard(file);}
+            return;
+        }
+        CheckUpdater();
         Engine.CheckFiles();
         Assert(Settings.Resource("index.html").Contains("importDialog"));
         var c=Settings.Fresh();
@@ -60,6 +70,26 @@ class Tests {
         }finally{Engine.Stop(p);}
         if(args.Contains("--ui"))Ui(a.Replace("#Test","#%F0%9F%87%AB%F0%9F%87%AE%20Finland%20%C2%B7%20Demo"),c.Port);
     }
+    static void CheckUpdater(){
+        string meta="v1.10.0\nfalse\nfalse\nPlusInternet.exe\n123\n50000000\nsha256:"+new string('a',64)+"\n";
+        var newer=Updates.Parse(meta,new Version(1,9,0,0));Assert(newer.Label=="1.10.0");
+        Assert(Updates.Parse(meta,newer.Version)==null);
+        Assert(Updates.Parse(meta,new Version(2,0,0,0))==null);
+        foreach(var bad in new[]{meta.Replace("false","true"),meta.Replace("sha256","none"),meta.Replace(".exe",".zip"),meta.Replace("1.10.0","1.10.0-rc")}){
+            try{Updates.Parse(bad,new Version(1,9,0,0));throw new Exception("Invalid release accepted");}catch(InvalidDataException){}
+        }
+        string dir=Path.Combine("build",Guid.NewGuid().ToString("N"));Directory.CreateDirectory(dir);
+        string current=Path.Combine(dir,"current.exe"),next=Path.Combine(dir,"next.exe");
+        File.WriteAllText(current,"old");File.WriteAllText(next,"new");
+        newer.Size=3;
+        try{Updates.Verify(next,newer);throw new Exception("Invalid digest accepted");}catch(InvalidDataException){}
+        try{Updates.Swap(current,next,()=>false);throw new Exception("Should roll back");}catch(IOException){}
+        Assert(File.ReadAllText(current)=="old");
+        File.WriteAllText(next,"new");Updates.Swap(current,next,()=>true);
+        Assert(File.ReadAllText(current)=="new"&&!File.Exists(next+".previous"));
+        File.Delete(current);Directory.Delete(dir);
+        Console.WriteLine("Versions, digest rejection, replacement and rollback OK");
+    }
     static void Ui(string link,int port){
         Application.EnableVisualStyles();
         var settings=Settings.Fresh();settings.Port=port;
@@ -97,7 +127,21 @@ class Tests {
                 await web.ExecuteScriptAsync("send('disconnect')");
                 await System.Threading.Tasks.Task.Delay(500);
                 Assert(await web.ExecuteScriptAsync("state.phase==='idle'")=="true");
-                Console.WriteLine("WebView2 import, routing, proxy start and stop OK");
+                Assert(await web.ExecuteScriptAsync("state.update.enabled===true")=="true");
+                await web.ExecuteScriptAsync("$('autoupdate').click()");
+                await System.Threading.Tasks.Task.Delay(250);
+                Assert(!Settings.Load().AutoUpdate);
+                await web.ExecuteScriptAsync("$('autoupdate').click();showPage('home')");
+                await System.Threading.Tasks.Task.Delay(400);
+                Assert(Settings.Load().AutoUpdate);
+                await web.ExecuteScriptAsync("state.update.ready=true;state.update.version='1.2.0';renderRelease();offerUpdate()");
+                await System.Threading.Tasks.Task.Delay(350);
+                Assert(await web.ExecuteScriptAsync("$('updateDialog').open")=="true");
+                using(var file=File.Create("build/dialog.png"))await web.CapturePreviewAsync(Microsoft.Web.WebView2.Core.CoreWebView2CapturePreviewImageFormat.Png,file);
+                await web.ExecuteScriptAsync("$('postpone').click()");
+                await System.Threading.Tasks.Task.Delay(1250);
+                Assert(await web.ExecuteScriptAsync("!$('updateDialog').open")=="true");
+                Console.WriteLine("WebView2 import, routing, proxy, update settings and deferral OK");
                 app.Close();
             }catch(Exception err){Console.WriteLine(err);Environment.Exit(1);}
         };

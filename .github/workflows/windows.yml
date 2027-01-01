@@ -19,5 +19,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: PlusInternet-Windows-x64
-          path: build/PlusInternet-Windows-x64.zip
+          path: |
+            build/PlusInternet.exe
+            build/SHA256SUMS.txt
           if-no-files-found: error
