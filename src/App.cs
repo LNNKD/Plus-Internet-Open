@@ -107,7 +107,7 @@ partial class App:Form {
             security=n.Outbound.ContainsKey("tls")?(((Map)n.Outbound["tls"]).ContainsKey("reality")?"reality":"tls"):"none"
         })).ToArray();
         var groups=c.Feeds.Select((f,i)=>new{index=i,title=f.Title,count=f.Nodes.Count}).ToArray();
-        var sources=c.Feeds.Select((f,i)=>new{index=i,host=f.Name,remote=f.Url!=null,enabled=f.SendHwid,agent=f.UserAgent,count=f.Nodes.Count}).Where(f=>f.remote).ToArray();
+        var sources=c.Feeds.Select((f,i)=>new{index=i,host=f.Name,remote=f.Url!=null,enabled=f.SendHwid,agent=f.UserAgent,cleared=f.Cleared,count=f.Nodes.Count}).Where(f=>f.remote).ToArray();
         Send(new{action,notice,groups,sources,version=Updates.Label,update=UpdateState(),profiles,selected=Id(c.FeedIndex,c.ServerIndex),appearance=c.Appearance,
             rules=new{enabled=c.Split},routing=c.Routing,admin=Admin,tray=c.Minimize,mode=c.Tun?"tun":"proxy",port=c.Port,
             phase=starting?"starting":core!=null?"online":"idle",since,rate,ip,ipPending,pings,pending,apps,testing,diagnostic,
@@ -298,9 +298,18 @@ partial class App:Form {
         }
         if(starting||importing||testing){Post("error","Дождитесь окончания операции.");return;}
         if(core!=null&&cmd!="select"){Post("error","Сначала отключите соединение.");return;}
-        if(pending&&(cmd=="select"||cmd=="remove"||cmd=="import"||cmd=="hwid"||cmd=="forgetEmpty"||cmd=="refreshSubscriptions")){Post("error","Идёт проверка задержки.");return;}
+        if(pending&&(cmd=="select"||cmd=="remove"||cmd=="clearServers"||cmd=="import"||cmd=="hwid"||cmd=="forgetEmpty"||cmd=="refreshSubscriptions")){Post("error","Идёт проверка задержки.");return;}
         switch(cmd){
             case "import":await ReadFeeds(Import.S(m,"link"),m.ContainsKey("hwid")&&(bool)m["hwid"],Import.S(m,"agent"));return;
+            case "clearServers":{
+                if(Selected==null||Convert.ToInt32(m["count"])!=c.Feeds.Sum(f=>f.Nodes.Count)||
+                    Convert.ToInt32(m["subscriptions"])!=c.Feeds.Count(f=>f.Url!=null)){
+                    Post("error","Список изменился. Откройте очистку заново.");return;
+                }
+                c.ClearServers((bool)m["forget"]);
+                report=null;diagnostic=null;pings.Clear();
+                Post("cleared","Список серверов очищен.");return;
+            }
             case "forgetEmpty":{
                 int i=Convert.ToInt32(m["index"]);
                 if(c.Feeds[i].Nodes.Count!=0)throw new InvalidOperationException();

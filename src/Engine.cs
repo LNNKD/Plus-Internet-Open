@@ -39,6 +39,14 @@ public class Settings {
             return BitConverter.ToString(mac.ComputeHash(Encoding.UTF8.GetBytes("PlusInternetOpen/1/"+key))).Replace("-","").ToLowerInvariant();
         }
     }
+    internal void ClearServers(bool forgetSubscriptions){
+        // Commit the new list before exposing it to the UI. A failed save keeps the old list intact.
+        var next=(Settings)MemberwiseClone();
+        next.Feeds=forgetSubscriptions?new List<Feed>():Feeds.Where(f=>f.Url!=null).Select(f=>f.WithoutNodes()).ToList();
+        next.FeedIndex=next.ServerIndex=0;
+        next.Save();
+        Feeds=next.Feeds;FeedIndex=ServerIndex=0;
+    }
     internal void RepairFeeds(){
         var active=Feeds.ElementAtOrDefault(FeedIndex);
         var selected=active==null?null:active.Nodes.ElementAtOrDefault(ServerIndex);

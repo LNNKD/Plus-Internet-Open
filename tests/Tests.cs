@@ -17,7 +17,7 @@ class Tests {
         if(!args.Contains("--ui"))Console.InputEncoding=new UTF8Encoding(true);
         if(args.Contains("--live")){
             ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
-            var last=Updates.Latest(new Version(1,1,3,0));
+            var last=Updates.Latest(new Version(1,1,4,0));
             Assert(last!=null&&last.Version==Updates.Current);
             Updates.Verify(Path.GetFullPath("build/PlusInternet.exe"),last);
             var file=Updates.Download(last,Path.GetFullPath("build"));
@@ -33,6 +33,7 @@ class Tests {
         string a="vless://"+id+"@example.com:443?security=tls&type=ws&host=edge.example.com&path=%2Fws#Test";
         string b="trojan://abc@example.com:443?security=tls&type=grpc&serviceName=test";
         CheckHwid(a);
+        CheckClear(a);
         CheckAgents(a);
         CheckMusic(Import.Parse(a).Nodes.Single());
         var links=new[]{a,b,
@@ -184,6 +185,28 @@ class Tests {
         }finally{Engine.Stop(process);}
         Console.WriteLine("Loopback DNS: Music A preserved, AAAA/HTTPS/SVCB empty, unrelated AAAA preserved");
     }
+    static void CheckClear(string link){
+        var s=Settings.Fresh();var source=Import.Parse(link);source.Url="https://sub.example.com/a";
+        source.SendHwid=true;source.UserAgent="Example/2";source.Alias="Work";
+        s.Feeds.Add(Import.Parse(link));s.Feeds.Add(source);s.FeedIndex=1;
+        s.Routing.profiles[0].musicDirect=true;s.DeviceSeed="test";
+        Settings.TestPath=Path.GetFullPath("build/clear-"+Guid.NewGuid().ToString("N")+".dat");
+        try{
+            s.Save();string file=Settings.TestPath;
+            try{
+                Settings.TestPath=Path.Combine(file,"blocked.dat");
+                try{s.ClearServers(true);throw new Exception("Unexpected save");}catch(IOException){}
+                Assert(s.Feeds.Count==2&&s.FeedIndex==1&&s.Feeds[1].Nodes.Count==1);
+            }finally{Settings.TestPath=file;}
+            s.ClearServers(false);s=Settings.Load();
+            var kept=s.Feeds.Single();
+            Assert(kept.Nodes.Count==0&&kept.Cleared&&kept.Url==source.Url&&kept.SendHwid&&kept.Alias=="Work"&&kept.UserAgent=="Example/2");
+            Assert(s.FeedIndex==0&&s.ServerIndex==0&&s.Routing.profiles[0].musicDirect&&s.DeviceSeed=="test");
+            s.Feeds.Add(Import.Parse(link));s.ClearServers(true);
+            Assert(Settings.Load().Feeds.Count==0&&Settings.Load().Rules.Length==14);
+        }finally{if(File.Exists(Settings.TestPath))File.Delete(Settings.TestPath);}
+        Console.WriteLine("Clear all: save failure, retained subscriptions and full removal OK");
+    }
     static void CheckAgents(string link){
         var settings=Settings.Fresh();const string url="https://sub.example.com/a";int count=0;
         var provider=new Provider{Respond=req=>{
@@ -327,7 +350,7 @@ class Tests {
                     if(await web.ExecuteScriptAsync("state.phase==='online'")=="true")break;
                 }
                 Assert(await web.ExecuteScriptAsync("state.phase==='online'")=="true");
-                Assert(await web.ExecuteScriptAsync("!$('test').disabled")=="true");
+                Assert(await web.ExecuteScriptAsync("!$('test').disabled&&$('clearServers').disabled")=="true");
                 await web.ExecuteScriptAsync("$('test').click()");
                 await Task.Delay(2650);
                 Console.WriteLine("Timer and diagnostic: "+await web.ExecuteScriptAsync("[$('elapsed').textContent,$('diag').textContent,state.rate]"));
@@ -376,6 +399,26 @@ class Tests {
                 using(var file=File.Create("build/groups.png"))await web.CapturePreviewAsync(Microsoft.Web.WebView2.Core.CoreWebView2CapturePreviewImageFormat.Png,file);
                 await web.ExecuteScriptAsync("$('workingOnly').click()");
                 Assert(await web.ExecuteScriptAsync("document.querySelectorAll('#list .server-row').length===4&&!$('noConnection')")=="true");
+                Assert(await web.ExecuteScriptAsync("$('workingOnly').getAttribute('aria-checked')==='false'")=="true");
+                await web.ExecuteScriptAsync("send('traySetting',{enabled:state.tray})");
+                await Task.Delay(350);
+                await web.ExecuteScriptAsync("$('findServer').value='missing';renderList();$('clearServers').click()");
+                Assert(await web.ExecuteScriptAsync("$('clearDialog').open&&$('clearCount').textContent.includes('2')&&$('forgetSubscriptions').getAttribute('aria-checked')==='false'")=="true");
+                using(var file=File.Create("build/clear.png"))await web.CapturePreviewAsync(Microsoft.Web.WebView2.Core.CoreWebView2CapturePreviewImageFormat.Png,file);
+                await web.ExecuteScriptAsync("$('clearDialog').querySelector('[data-close]').click()");
+                Assert(Settings.Load().Feeds.Count==2);
+                await web.ExecuteScriptAsync("$('clearServers').click();$('clearConfirm').click()");
+                await Task.Delay(400);
+                Assert(await web.ExecuteScriptAsync("!$('clearDialog').open&&state.profiles.length===0&&state.sources.length===1&&$('findServer').value===''&&$('clearServers').disabled&&$('activeName').textContent==='Не выбран'")=="true");
+                Assert(Settings.Load().Feeds.Single().Cleared);
+                await web.ExecuteScriptAsync("$('refreshSubscriptions').click()");
+                await Task.Delay(600);
+                Assert(await web.ExecuteScriptAsync("state.profiles.length===1&&!state.sources[0].cleared")=="true");
+                await web.ExecuteScriptAsync("$('clearServers').click();$('forgetSubscriptions').click();$('clearConfirm').click()");
+                await Task.Delay(400);
+                Assert(Settings.Load().Feeds.Count==0&&Settings.Load().Routing.profiles[0].musicDirect);
+                Assert(await web.ExecuteScriptAsync("!state.hasSubscription&&!state.profiles.length&&$('deviceBar').hidden")=="true");
+                Console.WriteLine("WebView2 clear, cancel, restore and working switch OK");
                 Console.WriteLine("WebView2 diagnostics, timer, instant presets, grouping, working filter, import and HWID OK");
                 app.Close();
             }catch(Exception err){Console.WriteLine(err);Environment.Exit(1);}

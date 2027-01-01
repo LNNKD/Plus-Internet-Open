@@ -313,10 +313,10 @@ body{background:radial-gradient(ellipse at 72% 0,#18181d,transparent 58%),#0a0a0
 .region-controls{margin-left:auto;display:grid;justify-items:end;gap:7px;flex:none}
 #russianStatus{font-size:11px;color:#ffca72;border:1px solid #634822;background:#322618;transition:background .22s,color .22s,border-color .22s}
 #russianStatus.on{background:#152c22;color:#8ce4b5;border-color:#29533c}
-#russianToggle{width:39px;height:22px;justify-content:flex-start;background:#303036;border-color:#494950}
-#russianToggle::before{width:16px;height:16px;transition:transform .24s cubic-bezier(.22,.9,.29,1)}
-#russianToggle[aria-checked=true]{background:#238a56;border-color:#36aa70}
-#russianToggle[aria-checked=true]::before{transform:translateX(17px)}
+:is(#russianToggle,#workingOnly,#forgetSubscriptions){width:39px;height:22px;justify-content:flex-start;background:#303036;border-color:#494950}
+:is(#russianToggle,#workingOnly,#forgetSubscriptions)::before{width:16px;height:16px;transition:transform .24s cubic-bezier(.22,.9,.29,1)}
+:is(#russianToggle,#workingOnly,#forgetSubscriptions)[aria-checked=true]{background:#238a56;border-color:#36aa70}
+:is(#russianToggle,#workingOnly,#forgetSubscriptions)[aria-checked=true]::before{transform:translateX(17px)}
 
 @media(max-width:720px){
  #regionalCard{padding:12px;gap:10px}
@@ -331,7 +331,12 @@ body{background:radial-gradient(ellipse at 72% 0,#18181d,transparent 58%),#0a0a0
 .filterrow,.source-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .filterrow{margin-bottom:13px;font-size:12px;color:var(--muted)}
 .filterrow .working{display:flex;align-items:center;gap:7px;margin:0 0 0 auto;cursor:pointer;color:var(--ink);font-weight:550;font-size:13px}
-.working input{width:16px;height:16px;accent-color:#e8e8ec;cursor:pointer;margin:0}
+.working label,#forgetRow label{margin:0;color:inherit;font:inherit;cursor:pointer}
+#forgetRow{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;font-weight:550;margin:16px 0}
+#clearServers{color:#ffb6b5;background:#2c2024}
+#clearServers:not(:disabled):hover{background:#45272e}
+#clearConfirm{color:white;background:#b53243}
+#clearConfirm:hover{background:#cf4051}
 .source-head{margin:18px 0 9px;gap:8px}.source-head strong{font-size:16px;letter-spacing:-.3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:70%}
 .source-head small{color:#b1b1ba;background:#222227;padding:2px 8px;border-radius:20px;font-size:11px}
 .source-head .iconbtn{width:28px;height:28px}.source-head svg{width:14px;height:14px}
@@ -437,8 +442,9 @@ body{background:radial-gradient(ellipse at 72% 0,#18181d,transparent 58%),#0a0a0
     <button class="btn soft" type="button" id="deviceOpen">Параметры подписок</button>
     <span id="deviceSummary" class="help" style="margin-left:10px"></span>
   </div>
+  <button class="btn soft" type="button" id="clearServers"><svg aria-hidden="true"><use href="#delete"/></svg>Очистить</button>
   <span id="probeState" role="status"></span>
-  <label class="working"><input type="checkbox" id="workingOnly" checked>Только рабочие</label></div>
+  <div class="working"><label for="workingOnly">Только рабочие</label><button class="route-toggle" type="button" id="workingOnly" role="switch" aria-checked="true"></button></div></div>
   <p class="import-result" id="importResult" role="status" hidden></p>
   <div id="list"></div>
 </section>
@@ -610,6 +616,13 @@ body{background:radial-gradient(ellipse at 72% 0,#18181d,transparent 58%),#0a0a0
     <div class="actions"><label class="btn soft pick" style="display:inline-flex;align-items:center;margin:0 auto 0 0">Из файла<input id="feedFile" type="file" accept=".json,.yaml,.yml,.txt,.conf"></label><button type="button" class="btn soft" data-close="importDialog">Отмена</button><button class="btn" id="importBtn">Добавить</button></div>
   </form>
 </dialog>
+<dialog class="modal" id="clearDialog" aria-labelledby="clearTitle" aria-describedby="clearCount clearHint">
+  <h2 id="clearTitle">Очистить список серверов?</h2>
+  <p class="help" id="clearCount"></p>
+  <div id="forgetRow"><label for="forgetSubscriptions">Удалить и ссылки подписок</label><button type="button" role="switch" id="forgetSubscriptions" aria-checked="false" class="route-toggle"></button></div>
+  <p class="help" id="clearHint"></p>
+  <div class="actions"><button type="button" class="btn soft" autofocus data-close="clearDialog">Отмена</button><button type="button" class="btn" id="clearConfirm">Очистить</button></div>
+</dialog>
 <dialog class="modal" id="removeDialog"><h2>Удалить сервер?</h2><p id="removeName" class="help"></p><div class="actions"><button class="btn soft" data-close="removeDialog">Отмена</button><button class="btn" id="removeConfirm">Удалить</button></div></dialog>
 <dialog class="modal route-modal" id="ruleDialog">
   <div class="rowhead"><h2 id="ruleTitle">Новое правило</h2><button type="button" class="iconbtn" data-close="ruleDialog" aria-label="Закрыть"><svg aria-hidden="true"><use href="#close"/></svg></button></div>
@@ -765,7 +778,7 @@ $('key').addEventListener('input',syncConsent);
 function pickedSource(){return state.sources?.find(x=>x.index===Number($('deviceSource').value));}
 function deviceDetails(){
   const src=pickedSource();if(!src)return;
-  $('deviceHint').textContent=src.count===0?'Вместо серверов провайдер вернул служебные сообщения. Можно повторить запрос с HWID.':'Оставьте User-Agent пустым для автоматического выбора.';
+  $('deviceHint').textContent=src.cleared?'Список очищен. Обновите подписку, чтобы вернуть серверы.':src.count===0?'Вместо серверов провайдер вернул служебные сообщения. Можно повторить запрос с HWID.':'Оставьте User-Agent пустым для автоматического выбора.';
   $('deviceOff').hidden=!src.enabled;
   $('forgetEmpty').hidden=src.count!==0;
   $('deviceConsent').checked=src.enabled;
@@ -790,7 +803,7 @@ $('deviceApply').onclick=()=>send('hwid',{index:pickedSource().index,enabled:$('
 function showDevices(s){
   const sources=s.sources||[];
   $('deviceBar').hidden=!sources.length;
-  $('deviceSummary').textContent=sources.some(x=>!x.count)?'Есть подписки без доступных серверов.':'С HWID: '+sources.filter(x=>x.enabled).length+' из '+sources.length;
+  $('deviceSummary').textContent=sources.some(x=>!x.count&&!x.cleared)?'Есть подписки без доступных серверов.':'С HWID: '+sources.filter(x=>x.enabled).length+' из '+sources.length;
   $('deviceAgent').disabled=$('deviceConsent').disabled=$('forgetEmpty').disabled=$('deviceSource').disabled=$('deviceApply').disabled=$('deviceOff').disabled=!!s.importing;
   if(!$('deviceDialog').open)return;
   if(s.action==='imported'||s.action==='hwidSaved')$('deviceDialog').close();
@@ -1174,7 +1187,31 @@ $('renameFeedForm').onsubmit=e=>{
   send('renameFeed',{index:editingSource,name});
 };
 $('ping').onclick=()=>send('ping');
-$('workingOnly').onchange=renderList;
+function toggleSwitch(btn){
+  const on=btn.getAttribute('aria-checked')!=='true';
+  btn.setAttribute('aria-checked',String(on));return on;
+}
+$('workingOnly').onclick=()=>{toggleSwitch($('workingOnly'));renderList();};
+let clearScope=null;
+function clearHint(forget){
+  $('clearHint').textContent=!clearScope.subscriptions?'Для восстановления понадобится исходный файл или список.':
+    forget?'Для восстановления понадобятся исходные ссылки и файлы. Подписки у провайдера останутся действующими.':
+    'Ссылки сохранятся. Серверы из подписок можно вернуть кнопкой «Обновить подписку». Локальные списки придётся добавить заново.';
+}
+$('clearServers').onclick=()=>{
+  clearScope={count:state.profiles.length,subscriptions:state.sources.length};
+  $('clearCount').textContent='Будут удалены все серверы, включая скрытые фильтром. Всего — '+clearScope.count+'.';
+  $('forgetRow').hidden=!clearScope.subscriptions;
+  $('forgetSubscriptions').setAttribute('aria-checked','false');
+  $('forgetRow').querySelector('label').textContent='Удалить и ссылки подписок ('+clearScope.subscriptions+')';
+  clearHint(false);$('clearConfirm').disabled=false;$('clearDialog').showModal();
+};
+$('forgetSubscriptions').onclick=()=>clearHint(toggleSwitch($('forgetSubscriptions')));
+$('clearConfirm').onclick=()=>{
+  if(!$('clearDialog').open||!clearScope)return;
+  $('clearConfirm').disabled=true;
+  send('clearServers',{...clearScope,forget:$('forgetSubscriptions').getAttribute('aria-checked')==='true'});
+};
 function rank(s){return state.pings?.[s.id]?.median??Infinity}
 function makeRow(s){
   const row=document.createElement('div');row.className='server-row'+(s.id===state.selected?' picked':'');
@@ -1219,6 +1256,8 @@ function renderGroups(parent,items){
 function renderList(){
   const list=$('list'),open=new Set([...list.querySelectorAll('details[open]')].map(e=>e.id));
   const all=state.profiles,results=state.pings||{},checked=Object.keys(results).length;
+  $('clearServers').disabled=!all.length||locked()||state.testing||state.importing||state.pending;
+  $('clearServers').title=locked()?'Сначала отключите соединение':'Очистить весь список серверов';
   $('ping').disabled=!all.length||state.testing||state.importing||state.phase==='starting';
   $('ping').setAttribute('aria-busy',String(!!state.pending));
   $('ping').title=state.pending?'Остановить проверку':'Проверить HTTPS через каждый сервер';
@@ -1234,7 +1273,7 @@ function renderList(){
   if(!found.length){list.textContent='Серверы не найдены';return;}
   if($('sortServer').value==='name')found.sort((a,b)=>a.name.localeCompare(b.name,'ru'));
   if($('sortServer').value==='ping')found.sort((a,b)=>rank(a)-rank(b));
-  if(!$('workingOnly').checked||(!checked&&!state.pending)){renderGroups(list,found);return;}
+  if($('workingOnly').getAttribute('aria-checked')!=='true'||(!checked&&!state.pending)){renderGroups(list,found);return;}
   const good=found.filter(s=>Number.isFinite(rank(s)));
   renderGroups(list,good);
   function section(id,title,items){
@@ -1318,6 +1357,10 @@ $('aboutVersion').textContent=s.version?'v'+s.version:'—';
 if((s.action==='importError'||s.action==='error')&&$('importDialog').open){$('importBtn').disabled=false;$('formError').textContent=s.notice}else if(s.notice)say(s.notice);
 if(s.action==='imported'){$('importDialog').close();showPage('servers')}
 if(s.action==='importError'&&!$('importDialog').open)$('refreshSubscriptions').disabled=false;
+if(s.action==='cleared'||(s.action==='error'&&$('clearDialog').open)){
+  $('clearDialog').close();clearScope=null;
+  if(s.action==='cleared'){$('findServer').value='';target=null;}
+}
 if(s.action==='removed'){$('removeDialog').close();say('Сервер удалён')}
 if(s.action==='routing')say('Правила сохранены');
 if(s.action==='renamed')$('renameFeedDialog').close();
@@ -1334,9 +1377,9 @@ else if (on && s.mode === 'tun') {
   subtitle.replaceChildren(lead, ...serverTitle(p?.name || 'VPN'), '.');
 } else if (on) subtitle.textContent = 'Прокси доступен по адресу 127.0.0.1:' + s.port + '.';
 else if (p) subtitle.replaceChildren('Для подключения выбран ', ...serverTitle(p.name), '.');
-else subtitle.textContent = 'Добавьте подписку своего провайдера.';
-$('primaryText').textContent=on||unverified?'Отключиться':starting?'Отменить':stopping?'Отключаемся…':p?'Подключиться':'Добавить подписку';
-$('primaryIcon').setAttribute('href',p?'#power':'#plus');$('primary').disabled=stopping||(!locked()&&s.importing);
+else subtitle.textContent = s.hasSubscription?'Обновите подписку, чтобы загрузить серверы.':'Добавьте подписку своего провайдера.';
+$('primaryText').textContent=on||unverified?'Отключиться':starting?'Отменить':stopping?'Отключаемся…':p?'Подключиться':s.hasSubscription?'Обновить подписку':'Добавить подписку';
+$('primaryIcon').setAttribute('href',p?'#power':s.hasSubscription?'#subscription-refresh':'#plus');$('primary').disabled=stopping||(!locked()&&s.importing);
 $('activeName').replaceChildren(...serverTitle(p?.name || 'Не выбран'));$('modeName').textContent=s.mode==='proxy'?'Локальный прокси':s.rules?.enabled?'Приложения и сайты':'Весь ПК';$('modeHelp').textContent=s.mode==='proxy'?'HTTP / SOCKS5 · 127.0.0.1:'+s.port:state.admin===false?'При запуске TUN Windows запросит разрешение.':'Системный туннель Windows';for(const b of document.querySelectorAll('[data-transport]')){b.disabled=locked();b.title=b.dataset.transport==='proxy'&&s.rules?.enabled?'В прокси работают только правила сайтов':'';b.classList.toggle('active',b.dataset.transport===s.mode)}for(const [i,id] of ['down','up'].entries())$(id).textContent=on&&s.rate?s.rate[i].toLocaleString('ru',{maximumFractionDigits:2}):'—';const offline=['idle','error'].includes(s.phase);
 $('ipLabel').textContent=on&&s.mode==='proxy'?'IP через прокси':'Ваш внешний IP';
 $('ipValue').textContent=s.ip||(s.ipPending?'Определяем…':'—');
@@ -1364,7 +1407,7 @@ $('test').disabled=s.testing||s.pending||s.importing||s.phase==='starting'||s.ph
 $('test').textContent=s.testing?'Проверяем…':'Проверить';
 $('diag').textContent=s.testing?'Проверяем настройки и HTTPS через выбранный сервер…':s.diagnostic||'Проверить настройки и HTTPS через выбранный сервер.';
 if(s.action==='init'&&!s.profiles.length&&!$('importDialog').open){
-  if(s.sources?.length)openDevice();else openImport();
+  if(s.sources?.some(x=>x.cleared))showPage('servers');else if(s.sources?.length)openDevice();else openImport();
 }
 };
 document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>showPage(b.dataset.page));document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.close).close());
@@ -1372,10 +1415,10 @@ $('importDialog').addEventListener('close',()=>{$('key').value='';$('formError')
 $('add').onclick=()=>openImport();$('primary').onclick=()=>{
   if(locked())return send('disconnect');
   if(changed()){showPage('settings');say('Сохраните или отмените изменения правил перед подключением.');return;}
-  if(state.profiles.length)send('connect');else openImport();
+  if(state.profiles.length)send('connect');else if(state.hasSubscription)$('refreshSubscriptions').click();else openImport();
 };
 $('serverCard').onclick=()=>{
-  if(!state.profiles.length){openImport();return}
+  if(!state.profiles.length){if(state.hasSubscription)showPage('servers');else openImport();return}
   $('quickServer').replaceChildren();
   for(const g of state.groups){
     const entries=state.profiles.filter(p=>p.source===g.index);

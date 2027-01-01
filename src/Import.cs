@@ -28,6 +28,12 @@ public class Feed {
     public string UserAgent {get;set;}
     public bool PreferCore {get;set;}
     public bool SendHwid {get;set;}
+    public bool Cleared {get;set;}
+    internal Feed WithoutNodes(){
+        var copy=(Feed)MemberwiseClone();
+        copy.Nodes=new List<Node>();copy.Skipped=0;copy.Cleared=true;
+        return copy;
+    }
     public string Alias {get;set;}
     public string ProviderTitle {get;set;}
     internal string Title {get{return Alias??ProviderTitle??Name??"Подписка";}}
