@@ -1,0 +1,160 @@
+{
+  "profiles": [
+    {
+      "name": "Plus Internet · 8 сервисов",
+      "russianSites": false,
+      "entries": [
+        {
+          "name": "Discord · Discord.exe",
+          "kind": "process",
+          "enabled": true,
+          "via": "vpn",
+          "values": [
+            "Discord.exe"
+          ]
+        },
+        {
+          "name": "Discord · сайты",
+          "kind": "service",
+          "enabled": true,
+          "via": "vpn",
+          "values": [
+            "discord.com",
+            "discord.gg",
+            "discordapp.com",
+            "discordapp.net",
+            "discord.media"
+          ]
+        },
+        {
+          "name": "Telegram · Telegram.exe",
+          "kind": "process",
+          "enabled": true,
+          "via": "vpn",
+          "values": [
+            "Telegram.exe"
+          ]
+        },
+        {
+          "name": "Telegram · сайты",
+          "kind": "service",
+          "enabled": true,
+          "via": "vpn",
+          "values": [
+            "telegram.org",
+            "t.me",
+            "telegram.me"
+          ]
+        },
+        {
+          "name": "YouTube · сайты",
+          "kind": "service",
+          "enabled": true,
+          "via": "vpn",
+          "values": [
+            "youtube.com",
+            "youtu.be",
+            "youtube-nocookie.com",
+            "googlevideo.com",
+            "ytimg.com",
+            "youtubei.googleapis.com",
+            "ggpht.com"
+          ]
+        },
+        {
+          "name": "ChatGPT · ChatGPT.exe",
+          "kind": "process",
+          "enabled": true,
+          "via": "vpn",
+          "values": [
+            "ChatGPT.exe"
+          ]
+        },
+        {
+          "name": "ChatGPT · сайты",
+          "kind": "service",
+          "enabled": true,
+          "via": "vpn",
+          "values": [
+            "chatgpt.com",
+            "openai.com",
+            "oaistatic.com",
+            "oaiusercontent.com"
+          ]
+        },
+        {
+          "name": "Claude · Claude.exe",
+          "kind": "process",
+          "enabled": true,
+          "via": "vpn",
+          "values": [
+            "Claude.exe"
+          ]
+        },
+        {
+          "name": "Claude · сайты",
+          "kind": "service",
+          "enabled": true,
+          "via": "vpn",
+          "values": [
+            "claude.ai",
+            "claude.com",
+            "anthropic.com"
+          ]
+        },
+        {
+          "name": "Twitch · сайты",
+          "kind": "service",
+          "enabled": true,
+          "via": "vpn",
+          "values": [
+            "twitch.tv",
+            "ttvnw.net",
+            "jtvnw.net",
+            "twitchcdn.net"
+          ]
+        },
+        {
+          "name": "SoundCloud · сайты",
+          "kind": "service",
+          "enabled": true,
+          "via": "vpn",
+          "values": [
+            "soundcloud.com",
+            "sndcdn.com",
+            "media-streaming.soundcloud.cloud"
+          ]
+        },
+        {
+          "name": "Spotify · Spotify.exe",
+          "kind": "process",
+          "enabled": true,
+          "via": "vpn",
+          "values": [
+            "Spotify.exe"
+          ]
+        },
+        {
+          "name": "Spotify · сайты",
+          "kind": "service",
+          "enabled": true,
+          "via": "vpn",
+          "values": [
+            "spotify.com",
+            "scdn.co",
+            "spotifycdn.com"
+          ]
+        },
+        {
+          "name": "Discord · обновление",
+          "kind": "process",
+          "enabled": true,
+          "via": "vpn",
+          "values": [
+            "Discord/Update.exe"
+          ]
+        }
+      ]
+    }
+  ]
+}

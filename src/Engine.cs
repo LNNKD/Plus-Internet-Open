@@ -1,0 +1,168 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.Linq;
+using System.IO;
+using System.Net;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+using System.Web.Script.Serialization;
+using Map=System.Collections.Generic.Dictionary<string,object>;
+
+public class Rule {
+    public string id,name,kind,via;
+    public string[] values;
+    public bool enabled;
+}
+public class Profile {public string id,name; public bool russianSites; public Rule[] entries;}
+public class Presets {public string activeId; public Profile[] profiles;}
+public class Direct {public Direct[] rules;public string[] domain_suffix;}
+public class Settings {
+    public List<Feed> Feeds=new List<Feed>();
+    public int FeedIndex,ServerIndex;
+    public bool Tun=true,Split=true,RussianVpn=false,Minimize=true;
+    public int Port=2080;
+    public string CustomVpn="",CustomDirect="";
+    public Presets Routing;
+    public Map Appearance=Import.M("sidebarStyle","floating","sidebarCollapsed",true);
+    public Rule[] Rules {get{return Routing.profiles.First(p=>p.id==Routing.activeId).entries;}}
+    public static string Resource(string name){
+        using(var r=new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream(name)))return r.ReadToEnd();
+    }
+    public static JavaScriptSerializer Json(){return new JavaScriptSerializer{MaxJsonLength=32000000};}
+    public static Settings Fresh(){
+        var routing=Json().Deserialize<Presets>(Resource("presets"));
+        var p=routing.profiles[0];p.id=routing.activeId="main";p.name="Основной";
+        int i=0;foreach(var e in p.entries)e.id="preset"+(++i);
+        return new Settings{Routing=routing};
+    }
+    internal static string TestPath=null;
+    static string FileName {get{return TestPath??Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"PlusInternetOpen","profiles.dat");}}
+    public static Settings Load(){
+        if(!File.Exists(FileName))return Fresh();
+        var raw=ProtectedData.Unprotect(File.ReadAllBytes(FileName),null,DataProtectionScope.CurrentUser);
+        return Json().Deserialize<Settings>(Encoding.UTF8.GetString(raw));
+    }
+    public void Save(){
+        string file=FileName;Directory.CreateDirectory(Path.GetDirectoryName(file));
+        byte[] raw=Encoding.UTF8.GetBytes(Json().Serialize(this));
+        var enc=ProtectedData.Protect(raw,null,DataProtectionScope.CurrentUser);
+        string tmp=file+"."+Guid.NewGuid().ToString("N");
+        File.WriteAllBytes(tmp,enc);
+        if(File.Exists(file))File.Replace(tmp,file,null);else File.Move(tmp,file);
+    }
+}
+public class Engine:Import {
+    static readonly string[] Russian=Settings.Json().Deserialize<Direct>(Settings.Resource("direct")).rules[0].domain_suffix;
+    public static string Binary=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"sing-box.exe");
+    public static void CheckFiles(){
+        foreach(var pair in new[]{new[]{Binary,"3D017D140F8036ABBADB1D66DA82511A79DB26312E46B2DF03F19EC89F5CEC1F"},
+            new[]{Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"wintun.dll"),"E5DA8447DC2C320EDC0FC52FA01885C103DE8C118481F683643CACC3220DAFCE"}}){
+            using(var sha=SHA256.Create())using(var file=File.OpenRead(pair[0]))
+                if(BitConverter.ToString(sha.ComputeHash(file)).Replace("-","")!=pair[1])throw new InvalidDataException();
+        }
+    }
+    static void AddRules(List<Map> routes,List<Map> dns,IEnumerable<string> input,string tag,bool tun){
+        var domains=new List<string>();var processes=new List<string>();var paths=new List<string>();var ips=new List<string>();
+        foreach(string value in input){
+            string v=value.Trim(); if(v=="")continue;
+            if(v.EndsWith(".exe",StringComparison.OrdinalIgnoreCase)){
+                v=v.Replace('\\','/');
+                if(v.Contains("/"))paths.Add("(?i)(?:^|[\\\\/])"+String.Join("[\\\\/]",v.Split('/').Select(Regex.Escape))+"$");
+                else processes.Add(v);continue;
+            }
+            IPAddress ip;string[] parts=v.Split('/');
+            if(IPAddress.TryParse(parts[0],out ip)){
+                int bits=ip.GetAddressBytes().Length*8;
+                if(parts.Length>2||parts.Length==2&&(int.Parse(parts[1])>bits||int.Parse(parts[1])<0))throw new FormatException();
+                ips.Add(parts.Length==1?v+"/"+bits:v);continue;
+            }
+            if(v.StartsWith("*."))v=v.Substring(2);
+            string d=new IdnMapping().GetAscii(v.TrimStart('.')).ToLowerInvariant();
+            if(Uri.CheckHostName(d)!=UriHostNameType.Dns)throw new FormatException();
+            domains.Add(v.StartsWith(".")?"."+d:d);
+        }
+        if(domains.Count>0){
+            routes.Add(M("domain_suffix",domains,"outbound",tag));
+            dns.Add(M("domain_suffix",domains,"server",tag=="vpn"?"remote":"local"));
+        }
+        if(ips.Count>0)routes.Add(M("ip_cidr",ips,"outbound",tag));
+        if(tun&&processes.Count>0)routes.Add(M("process_name",processes,"outbound",tag));
+        if(tun&&paths.Count>0)routes.Add(M("process_path_regex",paths,"outbound",tag));
+    }
+    static string[] Values(string s){return s.Split(new[]{'\n','\r',','},StringSplitOptions.RemoveEmptyEntries);}
+    public static string Config(Settings c,Node n){
+        var routes=new List<Map>{M("action","sniff","timeout","300ms"),M("protocol","dns","action","hijack-dns"),M("ip_is_private",true,"outbound","direct")};
+        var dns=new List<Map>();
+        AddRules(routes,dns,Values(c.CustomDirect),"direct",c.Tun);
+        AddRules(routes,dns,Values(c.CustomVpn),"vpn",c.Tun);
+        if(c.Split)foreach(var tag in new[]{"direct","vpn"})
+            AddRules(routes,dns,c.Rules.Where(r=>r.enabled&&r.via==tag).SelectMany(r=>r.values),tag,c.Tun);
+        AddRules(routes,dns,Russian,c.RussianVpn?"vpn":"direct",c.Tun);
+        if(c.Split&&!routes.Any(r=>S(r,"outbound")=="vpn"))throw new InvalidOperationException("Выберите сайты или приложения для VPN.");
+        Map inbound=c.Tun?
+            M("type","tun","interface_name","PlusOpen","address",new[]{"172.28.91.1/30","fdcb:8d23:af71::1/126"},"mtu",1400,"auto_route",true,"strict_route",true,"stack","mixed"):
+            M("type","mixed","listen","127.0.0.1","listen_port",c.Port);
+        var config=M("log",M("level","warn"),
+            "dns",M("servers",new[]{M("type","udp","tag","local","server","1.1.1.1"),M("type","https","tag","remote","server","1.1.1.1","detour","vpn","tls",M("enabled",true,"server_name","cloudflare-dns.com"))},
+                "rules",dns,"final",c.Split?"local":"remote","reverse_mapping",true,"strategy","prefer_ipv4"),
+            "inbounds",new[]{inbound},"outbounds",new[]{n.Outbound,M("type","direct","tag","direct")},
+            "route",M("auto_detect_interface",true,"default_domain_resolver","local","rules",routes,"final",c.Split?"direct":"vpn"));
+        return Settings.Json().Serialize(config);
+    }
+    [DllImport("kernel32.dll",CharSet=CharSet.Unicode)]static extern IntPtr CreateJobObject(IntPtr attr,string name);
+    [DllImport("kernel32.dll")]static extern bool SetInformationJobObject(IntPtr job,int kind,IntPtr data,uint size);
+    [DllImport("kernel32.dll")]static extern bool AssignProcessToJobObject(IntPtr job,IntPtr process);
+    [DllImport("kernel32.dll")]static extern bool CloseHandle(IntPtr handle);
+    static IntPtr job;
+    public static void InitJob(){
+        if(job!=IntPtr.Zero)return;
+        var h=CreateJobObject(IntPtr.Zero,null);
+        // JOBOBJECT_EXTENDED_LIMIT_INFORMATION, x64, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+        var data=Marshal.AllocHGlobal(144);
+        try{
+            Marshal.Copy(new byte[144],0,data,144);Marshal.WriteInt32(data,16,0x2000);
+            if(!SetInformationJobObject(h,9,data,144)){CloseHandle(h);throw new IOException();}
+            job=h;
+        }finally{Marshal.FreeHGlobal(data);}
+    }
+    public static Process Start(string command,string config,Action<string> error){
+        InitJob();
+        // Framework creates an auto-flushing StreamWriter before exposing the raw pipe.
+        // On UTF-8 consoles its default preamble would precede the JSON bytes.
+        if(Console.InputEncoding.GetPreamble().Length!=0){
+            try{Console.InputEncoding=new UTF8Encoding(false);}catch(IOException){}
+        }
+        var info=new ProcessStartInfo(Binary,command+" --disable-color -c stdin"){
+            WorkingDirectory=Path.GetDirectoryName(Binary),CreateNoWindow=true,UseShellExecute=false,
+            RedirectStandardInput=true,RedirectStandardError=true,RedirectStandardOutput=true
+        };
+        var p=new Process{StartInfo=info};
+        p.ErrorDataReceived+=(s,e)=>{if(e.Data!=null)error(e.Data);};
+        p.OutputDataReceived+=(s,e)=>{if(e.Data!=null)error(e.Data);};
+        p.Start();
+        try{
+            if(!AssignProcessToJobObject(job,p.Handle))throw new IOException();
+            p.BeginErrorReadLine();p.BeginOutputReadLine();
+            byte[] data=Encoding.UTF8.GetBytes(config);
+            p.StandardInput.BaseStream.Write(data,0,data.Length);p.StandardInput.BaseStream.Close();
+            return p;
+        }catch{Stop(p);throw;}
+    }
+    public static void Stop(Process p){
+        if(p==null)return;
+        try{if(!p.HasExited){p.Kill();p.WaitForExit(3500);}}catch(InvalidOperationException){}finally{p.Dispose();}
+    }
+    public static void Validate(string config,Action<string> error){
+        var p=Start("check",config,error);
+        try{
+            if(!p.WaitForExit(8000))throw new TimeoutException();
+            p.WaitForExit();if(p.ExitCode!=0)throw new FormatException();
+        }finally{Stop(p);}
+    }
+}

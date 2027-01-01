@@ -1,0 +1,11 @@
+/cache/
+/dist/
+/build/
+*.user
+*.log
+*.pdb
+*.zip
+*.exe
+*.dll
+*.dat
+*.local.*

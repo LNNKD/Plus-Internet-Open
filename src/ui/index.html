@@ -1,0 +1,1203 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>PlusVPN</title>
+<style>
+:root{color-scheme:light;--bg:#f6f6f4;--ink:#1a1b1b;--muted:#656664;--line:#dededb;--mono:Consolas,'Courier New',monospace;font:15px/1.45 'Segoe UI Variable Text','Segoe UI',sans-serif;color:var(--ink);background:var(--bg)}*{box-sizing:border-box}body{margin:0}button,input,textarea{font:inherit}button{cursor:pointer;color:inherit}button:disabled{cursor:default;opacity:.5}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #838380;outline-offset:3px}button{border:0}svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;flex:none}[hidden]{display:none!important}.frame{max-width:1180px;margin:auto;padding:0 clamp(22px,4.7vw,65px) 25px}.top{height:82px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);gap:20px}.brand{display:flex;gap:12px;align-items:center;white-space:nowrap;letter-spacing:-1.1px;font-size:23px;font-weight:625}.brand i{width:35px;height:35px;border-radius:11px;background:#1a1a1a;color:white;display:grid;place-items:center}.brand i svg{width:22px;height:22px;stroke-width:3}.brand .dash{color:#999;font-weight:400}.nav{display:flex;background:#eaeae7;border:1px solid #e4e4e1;padding:4px;gap:2px;border-radius:15px}.nav button{background:transparent;padding:7px 14px;border-radius:11px;font-size:13px;font-weight:560;color:#5d5e5c}.nav .current{background:white;color:#1b1c1b;box-shadow:0 1px 5px #00000012}.page{padding-top:25px}.page-head,.rowhead{display:flex;align-items:center;justify-content:space-between;gap:14px}.page-head{margin-bottom:18px}h1,h2,h3,p{margin:0}h1{font-size:clamp(25px,3vw,34px);line-height:1.2;font-weight:580;letter-spacing:-1.6px}h2{font-size:19px;letter-spacing:-.6px;font-weight:600}.panel{position:relative;isolation:isolate;border-radius:26px;overflow:hidden;background:radial-gradient(ellipse at 79% 38%,#343536 0%,#1b1c1d 40%,#131414 76%);color:white}.hero-content{min-height:247px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;position:relative;z-index:2;padding:27px 32px;width:62%;pointer-events:none}.hero-content button{pointer-events:auto}.pill{display:inline-flex;align-items:center;gap:7px;line-height:1;font-size:10px;font-weight:600;letter-spacing:1.35px;text-transform:uppercase;background:#ffffff0b;border:1px solid #ffffff27;padding:7px 10px;border-radius:20px;color:#ddd}.dot{width:6px;height:6px;border-radius:50%;background:#a2a3a2}.online .dot{background:white;box-shadow:0 0 7px white}.busy .dot{animation:pulse 1.4s infinite}@keyframes pulse{50%{opacity:.35}}.hero-title{font-size:clamp(31px,4.1vw,53px);letter-spacing:-2.2px;font-weight:520;line-height:1.12;margin:14px 0 7px}.hero-sub{font-size:13px;color:#c2c3c2;line-height:1.5;max-width:390px;overflow-wrap:anywhere}.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:41px;padding:0 17px;border-radius:12px;background:#202121;color:#fff;font-size:13px;font-weight:600}.btn:hover{background:#383938}.btn.light{background:#f8f8f6;color:#181919}.btn.light:hover{background:#dededb}.btn.soft{background:#eaeae7;color:var(--ink)}.btn.soft:hover{background:#dfdfdb}.hero-content .btn{margin-top:20px}.btn svg{width:16px;height:16px}.art{position:absolute;inset:0 0 53px 37%;width:63%;height:calc(100% - 53px);z-index:0;pointer-events:none}.hero-foot{position:relative;display:flex;align-items:center;gap:25px;z-index:1;min-height:53px;padding:12px 32px;border-top:1px solid #ffffff1b;background:#1415159e;color:#b9bab8;font-size:12px}.measure{display:flex;gap:9px;align-items:center}.measure svg{width:15px;height:15px}.value{font:12px var(--mono);color:#fff}.rowhead{margin:23px 0 12px}.cards{display:grid;grid-template-columns:1fr 1fr;gap:13px}.card,.sheet{border:1px solid var(--line);background:#fff;border-radius:19px}.card{width:100%;display:flex;align-items:center;gap:13px;text-align:left;padding:19px;min-width:0}.card:hover,.server-select:hover{background:#fafaf9}.symbol{border-radius:13px;background:#f1f1ef;width:43px;height:43px;display:grid;place-items:center;flex:none}.card-text{min-width:0;flex:1}.label{display:block;color:var(--muted);font-size:12px}.card strong,.server-select strong{display:block;max-width:100%;font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px}.arrow{width:15px;height:15px;color:#70716e}.mode-help{font-size:12px;color:var(--muted);margin:12px 3px}.sheet{padding:22px 24px}.empty{display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:35px 20px;gap:8px}.empty .symbol{margin-bottom:5px}.empty p,.help{font-size:13px;color:var(--muted);line-height:1.55}.empty .btn{margin-top:9px}.server-list{padding:2px 15px}.server-row{display:flex;align-items:center;gap:6px;min-width:0}.server-row+.server-row{border-top:1px solid var(--line)}.server-select{display:flex;align-items:center;gap:13px;background:transparent;text-align:left;flex:1;padding:15px 7px;min-width:0;border-radius:10px}.server-select .label{word-break:break-all}.chosen{font-size:11px;color:#525351;background:#f0f0ee;padding:4px 8px;border-radius:20px}.iconbtn{background:transparent;width:36px;height:36px;display:grid;place-items:center;border-radius:10px;color:#656663}.iconbtn:hover{background:#ececea}.iconbtn svg{width:17px;height:17px}.section-title{font-size:15px;margin-bottom:12px}.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}.option{display:flex;gap:12px;text-align:left;padding:14px;align-items:flex-start;border-radius:13px;background:#f7f7f5;border:1px solid #e0e0dd}.option.active{border-color:#333;background:#efefed}.radio{height:15px;width:15px;border:1px solid #aaa;border-radius:50%;display:grid;place-items:center;flex:none;margin-top:3px}.active .radio{border-color:#212121}.active .radio:after{content:'';width:7px;height:7px;background:#222;border-radius:50%}.option strong{font-size:13px}.option span small{display:block;font-size:12px;color:var(--muted);margin-top:3px}.settingrow{display:flex;align-items:center;justify-content:space-between;gap:14px}.settingrow+.settingrow{border-top:1px solid var(--line);padding-top:15px;margin-top:15px}.settingrow h3{font-size:14px;font-weight:600}.settingrow input{width:90px;padding:8px;border:1px solid #ccc;border-radius:8px;background:#fbfbfa}.setting-actions{display:flex;justify-content:flex-end;align-items:center;gap:12px}.sheet+.sheet{margin-top:12px}.darklink{background:transparent;text-decoration:underline;color:inherit;padding:0}.modal{color:var(--ink);border:1px solid var(--line);border-radius:23px;background:#fafaf8;width:min(440px,90vw);padding:26px;box-shadow:0 25px 100px #0003}.modal::backdrop{background:#0007;backdrop-filter:blur(3px)}.modal .rowhead{margin:0 0 9px}.modal label{display:block;font-weight:600;font-size:13px;margin:17px 0 6px}.modal textarea{width:100%;min-height:94px;resize:vertical;border-radius:12px;border:1px solid #c6c6c3;padding:11px;background:#fff;line-height:1.4;font-family:var(--mono);font-size:13px;overflow-wrap:anywhere}.modal .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}.error-text{font-size:13px;margin-top:9px;font-weight:550}.toast{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);background:#242525;color:white;border:1px solid #444;border-radius:12px;padding:10px 15px;max-width:85vw;font-size:13px;box-shadow:0 8px 26px #0003;z-index:4}.lockline{display:flex;align-items:center;gap:6px;font:12px 'Segoe UI',sans-serif;letter-spacing:0}.lockline svg{width:13px;height:13px}@media(max-width:700px){.top{height:67px;gap:8px}.brand{font-size:19px;gap:8px}.nav button{padding:7px 8px}.hero-content{width:68%;padding:23px;min-height:235px}.art{opacity:.78;left:38%;width:66%}.hero-foot{padding:12px 23px;gap:15px}.card{padding:13px;gap:9px}.symbol{width:36px;height:36px}.sheet{padding:16px}.option{padding:9px}.frame{padding:0 20px 20px}.hero-title{font-size:34px}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.pick{cursor:pointer;position:relative;overflow:hidden}.pick input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}.hero-content #primary{width:62px;height:62px;border-radius:50%;box-shadow:0 0 0 6px #ffffff13;transition:transform .22s,box-shadow .22s}.hero-content #primary:hover{transform:scale(1.05);box-shadow:0 0 0 10px #ffffff13}.hero-content #primary svg{height:25px;width:25px}#primaryText{position:absolute;left:77px;white-space:nowrap;color:white}#primary{position:relative}.page:not([hidden]){animation:appear .24s ease-out}@keyframes appear{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){*{transition:none!important}}  .frame{max-width:1180px;padding:0 28px 20px 185px}.top{position:fixed;left:0;top:0;bottom:0;width:157px;height:100%;padding:27px 12px;display:block;background:#191a1a;color:white;border:0}.brand{font-size:16px;gap:6px;letter-spacing:-.7px}.brand i{background:white;color:#161616;width:28px;height:28px}.nav{margin-top:34px;display:grid;background:none;border:0;padding:0;gap:6px}.nav button{text-align:left;color:#c5c6c4;padding:12px}.nav .current{background:#383938;color:white}.page{padding-top:20px}.page-head{margin-bottom:13px}.hero-content{min-height:188px;width:100%;align-items:center;text-align:center;padding:17px}.hero-content #primary{order:-2;margin:5px 0 11px;width:66px;height:66px}.hero-title{font-size:27px;margin:3px 0;letter-spacing:-1px}.pill,#primaryText{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.hero-sub{font-size:12px}.art{left:0;inset:0;width:100%;height:100%;opacity:.14}.cards{margin:12px 0}.card{padding:13px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stats>div,.ipbox{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 15px;font-size:12px;color:#666}.stats small,.ipbox b{display:block}.stats strong{font:600 19px var(--mono);color:#222}.ipbox,.transport,.tools{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}.ipbox b{font-size:14px;color:#222}.transport div{background:#e8e8e5;border-radius:12px;padding:3px}.transport button{padding:7px 14px;border-radius:9px;background:transparent}.transport button.active{background:white;box-shadow:0 1px 5px #0002}.transport small{color:#696969}.tools{margin:0 0 14px}.tools input,.tools select{border:1px solid var(--line);background:white;border-radius:12px;padding:10px;min-width:0}.tools input{flex:1}.server-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:0;border:0;background:none}.server-row,.server-row+.server-row{background:white;border:1px solid var(--line);border-radius:15px;padding:4px;gap:2px}.server-row.picked{border-color:#333;box-shadow:inset 3px 0 #333}.chosen{display:none}.server-select .label{word-break:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.server-select{gap:7px}.server-row>span{font-size:11px;white-space:nowrap}.server-row .symbol{width:30px;height:30px}@media(max-width:850px){.top{position:static;width:auto;height:64px;display:flex;padding:7px 12px;border-radius:0 0 15px 15px}.frame{padding:0 16px 16px}.nav{display:flex;margin:0}.nav button{padding:7px}.server-list{grid-template-columns:1fr}} .page:not([hidden]){animation:none}.nav button,.option,.card,.transport button{transition:background-color .2s ease,color .2s ease,box-shadow .24s ease}.loss{display:block;color:#656663;text-align:right;font:10px Consolas,monospace}.server-row>span{font-variant-numeric:tabular-nums}.routing-head{margin:5px 0 21px}
+.routing-head .help{margin-top:5px}
+.routing-modes,.routing-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.routing-mode{border:1px solid var(--line);background:#fff;padding:15px;display:flex;text-align:left;align-items:center;gap:12px;border-radius:17px;min-height:79px;transition:background-color .2s,color .2s,border .2s}
+.routing-mode:hover{border-color:#a5a5a0}
+.routing-mode[aria-pressed=true]{background:#242525;border-color:#242525;color:#fcfcfb}
+.route-icon{width:38px;height:38px;display:grid;place-items:center;flex:none;background:#eeefed;border-radius:12px;color:#252625}
+.route-icon svg{width:18px;height:18px}
+.routing-mode[aria-pressed=true] .route-icon,.routing-quick .route-icon{background:#ffffff19;color:#fff}
+.routing-mode strong,.routing-quick strong,.routing-note strong,.routing-region strong,.route-row strong{display:block;font-size:14px;font-weight:650}
+.routing-mode small,.routing-quick small,.routing-note small,.routing-region small,.route-row small{display:block;font-size:12px;color:var(--muted);line-height:1.4;margin-top:2px}
+.routing-mode[aria-pressed=true] small,.routing-quick small{color:#c3c4c0}
+.mode-indicator{margin-left:auto;width:15px;height:15px;flex:none;border-radius:50%;border:1px solid #ababaa;display:grid;place-items:center}
+.routing-mode[aria-pressed=true] .mode-indicator{border-color:#fff}
+.routing-mode[aria-pressed=true] .mode-indicator::after{content:'';width:7px;height:7px;border-radius:50%;background:white}
+.routing-lock{margin:10px 2px 0;font-size:12px;color:var(--muted)}
+.routing-note,.routing-region{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:13px;margin-top:13px}
+.routing-actions{margin:13px 0 23px}
+.routing-quick{background:#262727;color:white;border:1px solid #343535;border-radius:16px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:13px}
+.routing-quick .btn{white-space:nowrap;min-height:36px;font-size:12px;padding-inline:11px}
+.routing-list-head,.routing-profiles{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.routing-list-head h2{letter-spacing:-.4px}
+.routing-buttons,.routing-profile-box{display:flex;gap:5px;align-items:center}
+.routing-buttons .btn,.routing-profiles .btn{min-height:37px}
+.routing-file{height:37px;width:37px;border:1px solid var(--line);background:#fff}
+.rule-count,.rule-chip{display:inline-block;border-radius:20px;padding:3px 8px;background:#e9e9e6;color:#4c4d4a;font-size:11px;font-weight:600;letter-spacing:0;white-space:nowrap}
+.rule-count{vertical-align:2px;margin-left:4px}
+.rule-chip{margin-left:auto}
+.rule-chip.on{background:#272828;color:#fff}
+.routing-profiles{margin-top:10px}
+.routing-profile-box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:2px}
+.routing-profile-box select{border:0;background:transparent;padding:6px 10px;max-width:195px;color:var(--ink);font:600 13px 'Segoe UI',sans-serif}
+.routing-region{margin-top:13px}
+.routing-search{margin-top:12px;display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:white;border-radius:12px;padding:0 12px;color:var(--muted)}
+.routing-search svg{height:16px;width:16px}
+.routing-search input{min-width:0;width:100%;outline:none;border:0;background:transparent;padding:9px 0;color:var(--ink)}
+.routing-search:focus-within{border-color:#777}
+.routing-rows{display:grid;gap:8px;margin-top:10px}
+.route-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto auto;align-items:center;gap:8px;border:1px solid var(--line);border-radius:15px;min-height:60px;padding:8px 10px}
+.route-row .route-icon{width:34px;height:34px}
+.route-row:hover,.route-row:focus-within{border-color:#404048}
+.route-row strong,.route-row small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.route-row .iconbtn{width:29px;height:31px}
+.route-toggle{width:34px;height:20px;border-radius:20px;border:1px solid #bdbebb;background:#dddeda;display:inline-flex;align-items:center;padding:2px;transition:background-color .2s,border-color .2s}
+.route-toggle::before{content:'';display:block;background:white;border-radius:50%;width:14px;height:14px;box-shadow:0 1px 3px #0002;transition:transform .2s}
+.route-toggle[aria-checked=true]{background:#272828;border-color:#272828}
+.route-toggle[aria-checked=true]::before{transform:translateX(14px)}
+.routing-empty{padding:17px 2px;color:var(--muted);font-size:13px}
+.routing-diagnostics{margin-top:15px;color:var(--muted);font-size:12px}
+.routing-diagnostics summary{cursor:pointer}
+.routing-diagnostics .settingrow{margin-top:8px}
+.route-modal input:not([type=file]):not([type=checkbox]),.route-modal select{width:100%;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;color:var(--ink)}
+.route-modal input:read-only{background:#f1f1ef}
+.route-modal textarea{min-height:78px}
+.route-modal .app-picks{margin:10px 0;max-height:210px;overflow:auto;border:1px solid var(--line);border-radius:11px}
+.app-picks label{margin:0;padding:8px 11px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.app-picks input{accent-color:#202121}
+.app-picks label:last-child{border-bottom:0}
+.route-modal .routing-file-picker{margin-top:10px;display:inline-flex;align-items:center}
+@media(max-width:1000px){.routing-quick{grid-template-columns:auto 1fr}.routing-quick .btn{grid-column:2;justify-self:start}}
+@media(max-width:600px){.routing-actions,.routing-modes{gap:7px}.routing-mode,.routing-quick{padding:10px;gap:7px}.route-icon{width:30px;height:30px}.routing-mode small,.routing-quick small{font-size:11px}.mode-indicator{display:none}}
+.route-save{position:sticky;bottom:0;z-index:2;display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:8px;margin-top:12px;background:var(--bg);border:1px solid var(--line);border-radius:12px}.route-save small{margin-right:auto;color:var(--muted)}.app-picks .routing-empty{padding:12px}.route-modal input[type=file]:focus-visible{outline:2px solid #777}.route-row:focus-within .route-icon{background:#e3e4e0}
+.about-row{display:flex;align-items:center;justify-content:space-between;gap:14px}.about-row .route-toggle{flex:none}.about-card{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center}.about-logo{display:grid;place-items:center;width:52px;height:52px;border-radius:15px;background:#222;color:white}.about-logo svg{height:29px;width:29px;stroke-width:2.6}.about-card dl{grid-column:1/-1;margin:0}.about-card dl div{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}.about-card dt{color:var(--muted)}.about-card dd{margin:0;font-family:var(--mono)}.about-exit{display:flex;justify-content:flex-end;margin-top:12px}.ip-state{display:block;font-size:11px;margin-top:3px;color:#555}.ip-state.protected{color:#16683c}.ip-state.exposed{color:#85533a}.quick-select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:white}.quick-select+.help{margin-top:10px}.import-result{padding:10px 14px;margin-bottom:12px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:13px}.activation .about-logo{margin:0 0 14px}.activation .help{margin-top:6px}.activation input{width:100%;padding:11px 13px;border:1px solid #c6c6c0;border-radius:10px;font:14px var(--mono)}.access-tag{padding:4px 8px;border:1px solid var(--line);border-radius:8px;font:11px "Segoe UI",sans-serif;color:var(--muted)}.access-active{color:#16683c;background:#edf6ef;border-color:#d5e8da}.about-exit{gap:8px}
+/* Plus VPN desktop theme */
+@font-face {
+  font-family: 'Geist';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url(/fonts/geist-cyrillic.woff2) format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Geist';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url(/fonts/geist.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Geist Mono';
+  font-style: normal;
+  font-weight: 400 500;
+  font-display: swap;
+  src: url(/fonts/geist-mono-cyrillic.woff2) format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Geist Mono';
+  font-style: normal;
+  font-weight: 400 500;
+  font-display: swap;
+  src: url(/fonts/geist-mono.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+:root{color-scheme:dark;--bg:#0a0a0a;--ink:#fafafa;--muted:#a0a0a8;--line:#27272b;--mono:'Geist Mono',Consolas,monospace;font-family:Geist,'Segoe UI',sans-serif}
+body{background:radial-gradient(ellipse at 72% 0,#18181d,transparent 58%),#0a0a0a;min-height:100vh}
+.frame{padding-left:209px;padding-right:31px}
+.top{width:180px;background:#101011;border-right:1px solid #232325;padding:23px 13px}
+.brand{font-size:17px}.brand i{border-radius:9px;background:linear-gradient(145deg,#fff,#a9abb2);color:#111}
+.nav{gap:7px}.nav button{border:1px solid transparent;transition:background .25s,border-color .25s,color .25s}
+.nav button:hover{background:#202023;color:#fff}.nav .current{background:#222226;border-color:#353539;box-shadow:none;color:#fff}
+.page{padding-top:24px}.page-head{margin-bottom:16px}h1{font-weight:660;font-size:30px;letter-spacing:-1px}
+#servers .page-head,.server-actions{flex-wrap:wrap}
+.server-actions{display:flex;align-items:center;gap:8px}
+#refreshSubscriptions[aria-busy="true"] svg{animation:subscription-spin 1.15s linear infinite}
+@keyframes subscription-spin{to{transform:rotate(360deg)}}
+.hero-content{min-height:278px;padding:22px;gap:4px}
+.hero-content #primary{width:82px;height:82px;margin:0 0 15px;background:radial-gradient(circle at 34% 27%,#fff 0,#d5d6db 56%,#8d8e96);color:#0a0a0a;box-shadow:0 0 0 7px #ffffff0e,0 0 0 8px #ffffff20,0 8px 32px #000b;transition:transform .32s cubic-bezier(.2,.8,.2,1),box-shadow .32s}
+.hero-content #primary:hover{transform:scale(1.07);box-shadow:0 0 0 10px #ffffff16,0 0 24px #ffffff38}
+.hero-title{font-size:31px;font-weight:680}.hero-sub{color:#bbbbc4;font-size:13px}
+.card,.sheet,.stats>div,.ipbox,.server-row,.server-row+.server-row,.routing-mode,.routing-region,.route-row,.modal,.tools input,.tools select,.modal textarea,.settingrow input{background:#151517;color:var(--ink);border-color:var(--line)}
+.card:hover,.server-select:hover,.iconbtn:hover,.routing-mode:hover{background:#232327}
+.symbol,.route-icon{background:#26262b;color:#e5e5e9}.card,.stats>div,.ipbox{border-radius:17px}
+.stats>div,.stats small,.ipbox,.transport small,.lockline,.loss{color:var(--muted)}
+.stats strong,.ipbox b{color:var(--ink)}.transport div{background:#161618;border:1px solid var(--line)}
+.transport button.active,.btn.soft{background:#303035;color:#fff}.btn.soft:hover{background:#404047}
+.routing-mode[aria-pressed=true],.routing-quick{background:linear-gradient(125deg,#29292d,#18181a);border-color:#53535a}
+.server-row.picked{border-color:#74747e;box-shadow:inset 3px 0 #74747e}
+.access-tag.access-active{background:#17251c;border-color:#2e4836;color:#a3e6af}.online .dot{background:#9be9a8}
+
+@media(max-width:850px){.frame{padding:0 16px 16px}.top{width:auto;border-right:0}}
+
+
+#backgroundParticles{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.frame{position:relative}
+.brand i{width:42px;height:37px;background:none}.brand i img{max-height:100%}
+.brand i img,.about-logo img{display:block;width:100%;height:auto;object-fit:contain}
+.about-logo{background:none}
+.routing-note,.routing-file,.routing-profile-box,.routing-search,.quick-select,.import-result,
+.route-modal input:not([type=file]):not([type=checkbox]),.route-modal select,.activation input{
+  background:#17171a;color:#f4f4f6;border-color:#35353b;
+}
+.route-modal input:read-only:not([type=file]):not([type=checkbox]){background:#222226;color:#c7c7d0}
+.routing-note small,.routing-region small,.routing-mode small,.routing-quick small{color:#b4b4bd}
+.routing-mode:disabled{opacity:.82}
+.route-row:focus-within .route-icon{background:#35353d}
+.iconbtn,.arrow,.loss{color:#a5a5b1}
+.ip-state.exposed{color:#ecac92}
+.ip-state.protected{color:#9be9a8}
+.rule-count,.rule-chip{background:#29292f;color:#ededf2}
+.rule-chip.on{background:#323238;color:#fafafa}
+.route-toggle{background:#3c3c43;border-color:#666670}
+.route-toggle[aria-checked=true]{background:#767681;border-color:#8b8b95}
+
+#hero{background:radial-gradient(ellipse at 50% 100%,#1d1d22,#141416 50%,#101011 87%)}
+.hero-waves{position:absolute;bottom:0;left:0;width:100%;height:56%;pointer-events:none}
+.wave-lines{animation:wave-drift 24s ease-in-out infinite alternate}
+@keyframes wave-drift{from{transform:translate(-12px,1px)}to{transform:translate(12px,7px)}}
+@media(prefers-reduced-motion:reduce){.wave-lines{animation:none}}
+
+
+.sidebar-status{display:grid;gap:6px;justify-items:start;margin-top:auto;padding:12px 3px 0;border-top:1px solid var(--line);font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.sidebar-status .access-tag{display:block;max-width:100%;line-height:1.4}
+.sidebar-update-meta{display:flex;align-items:baseline;gap:4px 8px;flex-wrap:wrap}
+#version{font-family:var(--mono);color:var(--ink)}
+.about-privacy{grid-column:1/-1}
+.sidebar-status{gap:9px;justify-items:stretch;padding:12px 1px 0}
+.sidebar-status .access-tag{display:grid;grid-template-columns:auto 1fr;gap:1px 7px;align-items:center;padding:8px 9px;border-radius:10px;line-height:1.25}
+.access-dot{grid-row:1/3;width:6px;height:6px;border-radius:50%;background:#76767f}
+.access-caption{font-size:10px;color:var(--muted)}
+.access-active .access-caption{color:#a8cdb4}
+.access-time{font-size:12px;font-weight:660}
+.sidebar-update-meta{gap:5px;justify-content:space-between;align-items:center;padding:0 2px;white-space:nowrap}
+.sidebar-update-meta #updateStatus{font-size:10.5px}
+.sidebar-status .update-rail{display:flex;gap:6px;align-items:center;justify-content:center;width:100%;padding:6px 7px;border:1px solid #34343a;border-radius:9px;background:#1d1d21;color:#dedee5;text-decoration:none;cursor:pointer}
+.sidebar-status .update-rail svg{width:13px;height:13px}
+.sidebar-status .update-rail.ready{border-color:#4d4d58;background:#2a2a32;color:#f4f4fa}
+.sidebar-status .update-rail:hover{background:#373742}
+.rail-pip{display:inline-block;width:5px;height:5px;border-radius:50%;background:#dedee9;margin-left:auto}
+#updateDialog{width:min(416px,calc(100vw - 34px));padding:24px;border:1px solid #414149;border-radius:22px;color:#f6f6f8;background:radial-gradient(ellipse at 8% 0%,#272730,#19191d 58%);box-shadow:0 24px 120px #000b,0 0 0 1px #ffffff08}
+#updateDialog[open]{animation:update-appear .26s cubic-bezier(.2,.8,.25,1) both}
+@keyframes update-appear{from{opacity:0;transform:translateY(10px) scale(.975)}}
+#updateDialog::backdrop{background:#05050796;backdrop-filter:blur(3px)}
+.update-lead{display:grid;grid-template-columns:47px minmax(0,1fr);gap:13px;align-items:center}
+.update-icon{display:grid;place-items:center;width:47px;height:47px;border:1px solid #514f5d;border-radius:14px;background:linear-gradient(145deg,#42424f,#2b2b34);color:#f2f1fa}
+.update-icon svg{width:23px;height:23px;stroke-width:1.8}
+.update-lead h2{font-size:22px;font-weight:700;letter-spacing:-.6px;line-height:1.2}
+.update-versions{display:flex;align-items:center;justify-content:center;gap:11px;padding:11px;border:1px solid #35353d;border-radius:12px;margin:19px 0 14px;background:#141417;font:500 13px var(--mono)}
+.update-versions .old-version{color:#b1b1bb}
+.update-versions .new-version{color:#f7f7fa}
+.update-versions svg{height:14px;width:14px;color:#9595a0}
+.update-body{color:#c0c0c8;font-size:13px;line-height:1.55}
+#updateDialog .actions{display:grid;grid-template-columns:1fr 1.55fr;gap:8px;margin-top:19px}
+#updateDialog .btn.light{background:#f2f2f6;color:#141417}
+#updateDialog .btn.light:hover{background:#fff}
+#updateDialog .btn.soft{background:#2a2a31;border:1px solid #3d3d46}
+#updateDialog .btn.soft:hover{background:#33333c}
+@media(prefers-reduced-motion:reduce){#updateDialog[open]{animation:none}}
+.access-active .access-dot{background:#87dba2}
+.sidebar-update-meta #updateStatus{min-width:0;white-space:normal;text-align:right}
+#updateDialog:focus{outline:none}
+
+.frame{--sidebar-width:180px;--content-gutter:29px;padding:0 var(--content-gutter) 20px calc(var(--sidebar-width) + var(--content-gutter));
+  transition:padding-left .25s cubic-bezier(.2,.8,.2,1)}
+.frame.nav-collapsed{--sidebar-width:66px}
+.top{position:fixed;inset:0 auto 0 0;width:var(--sidebar-width);height:auto;z-index:6;
+  display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;
+  padding:22px 13px 14px;border:0;border-right:1px solid #232325;border-radius:0;overflow:visible;
+  transition:width .25s cubic-bezier(.2,.8,.2,1),left .25s ease,top .25s ease,bottom .25s ease,border-radius .25s ease}
+.top .brand{height:36px;min-width:0;gap:6px}
+.top .brand i{flex:none}
+.top .brand>span,.nav-label{overflow:hidden;white-space:nowrap;transition:opacity .16s ease}
+.top .nav{display:grid;gap:7px;margin-top:28px;min-width:0}
+.nav button,.nav-collapse,.rail-access{position:relative;display:flex;align-items:center;gap:9px;min-width:0;
+  height:41px;padding:0 9px;border:1px solid transparent;border-radius:11px;background:transparent;color:#a4a4af}
+.nav button svg,.nav-collapse svg,.rail-access svg{width:18px;height:18px;flex:none}
+.nav .current{color:#f5f5f9;background:#25252b;border-color:#373740}
+.nav button:hover,.nav-collapse:hover,.rail-access:hover{color:#fff;background:#27272e}
+.nav-collapse{width:100%;margin-top:6px;text-align:left;font-size:12px}
+.nav-collapse svg{transition:transform .22s ease}
+.rail-access{display:none}
+.nav-collapsed .top{padding-inline:9px}
+.nav-collapsed .top .brand,.nav-collapsed .nav button,.nav-collapsed .nav-collapse{justify-content:center;gap:0;padding-inline:0}
+.nav-collapsed .brand>span,.nav-collapsed .nav-label{max-width:0;opacity:0}
+.nav-collapsed .nav-collapse svg{transform:scaleX(-1)}
+.nav-collapsed .sidebar-status{border:0;gap:3px;padding:0}
+.nav-collapsed .sidebar-status :is(.access-tag,.sidebar-update-meta,.update-rail-label){display:none}
+.nav-collapsed .rail-access{display:grid;place-items:center;padding:0;height:36px}
+.rail-access.active{color:#a6d5b5}
+.rail-access.active::before{content:'';position:absolute;top:6px;right:7px;width:5px;height:5px;border-radius:50%;background:#78d996}
+.nav-collapsed .sidebar-status .update-rail{position:relative;padding:0;height:36px;border-color:transparent;background:transparent}
+.nav-collapsed .sidebar-status .update-rail svg{width:17px;height:17px}
+.nav-collapsed .sidebar-status .update-rail:hover,.nav-collapsed .sidebar-status .update-rail.ready{border-color:#373740;background:#25252b}
+.nav-collapsed .sidebar-status .rail-pip{position:absolute;top:6px;right:7px}
+.nav-collapsed [data-tip]:is(:hover,:focus-visible)::after{content:attr(data-tip);position:absolute;z-index:2;
+  left:calc(100% + 12px);top:50%;translate:0 -50%;padding:7px 10px;border:1px solid #41414a;border-radius:8px;
+  white-space:nowrap;color:#f5f5f7;background:#24242a;box-shadow:0 8px 25px #0006;pointer-events:none;font:500 12px Geist,'Segoe UI',sans-serif}
+.frame.nav-collapsed[data-sidebar-style=floating]{--sidebar-width:72px}
+[data-sidebar-style=floating].nav-collapsed .top{left:9px;top:12px;bottom:12px;width:55px;border:1px solid #393940;border-radius:17px;
+  padding:14px 6px 8px;background:linear-gradient(150deg,#202024,#101011 54%);box-shadow:0 12px 34px #0006}
+[data-sidebar-style=floating].nav-collapsed .nav .current{background:#303037;border-color:#474752}
+.frame.nav-collapsed[data-sidebar-style=bare]{--sidebar-width:61px}
+.frame.nav-collapsed:is([data-sidebar-style=bare],[data-sidebar-style=dock]) .top{background:transparent;border-right-color:transparent}
+[data-sidebar-style=bare].nav-collapsed .nav{gap:11px}
+[data-sidebar-style=bare].nav-collapsed .nav button{border-radius:14px}
+[data-sidebar-style=bare].nav-collapsed .nav .current{background:#e6e7ea;border-color:#fff;color:#202126;box-shadow:0 4px 15px #0007}
+[data-sidebar-style=bare].nav-collapsed .nav-collapse{border-color:#333338;border-radius:13px;background:#17171b;color:#e4e4ea}
+[data-sidebar-style=bare].nav-collapsed .nav-collapse:hover{background:#28282f}
+.frame.nav-collapsed[data-sidebar-style=dock]{--sidebar-width:72px}
+[data-sidebar-style=dock] .top .nav{transition:margin-top .25s cubic-bezier(.2,.8,.2,1)}
+[data-sidebar-style=dock].nav-collapsed .nav{position:relative;margin-top:max(14px,calc(50dvh - 153px));gap:5px;padding:6px;
+  border:1px solid #38383e;border-radius:22px;background:linear-gradient(150deg,#232328,#161619);box-shadow:0 12px 28px #0006}
+[data-sidebar-style=dock].nav-collapsed .nav button{height:40px;border-radius:15px;color:#b8b8c2}
+[data-sidebar-style=dock].nav-collapsed .nav .current{background:#34343c;border-color:#51515c;color:#fff}
+[data-sidebar-style=dock].nav-collapsed .nav .current::before{content:'';position:absolute;left:-9px;top:calc(50% - 8px);
+  width:3px;height:16px;border-radius:8px;background:#e7e7ee}
+@media(max-width:850px){.frame{--content-gutter:16px}}
+@media(max-width:700px){
+  .frame:not(.nav-collapsed){--sidebar-width:150px}
+  .frame:not(.nav-collapsed) .top .brand{font-size:13px}
+  .frame:not(.nav-collapsed) .brand i{width:30px;height:30px}
+  .route-save{flex-wrap:wrap}
+}
+@media(max-height:410px){
+  [data-sidebar-style=dock].nav-collapsed .nav{margin-top:14px}
+  [data-sidebar-style=dock].nav-collapsed .nav button{height:30px}
+}
+
+.settings-tabs{display:flex;width:max-content;gap:4px;margin-bottom:14px;padding:4px;
+  border:1px solid #303036;border-radius:12px;background:#141416}
+.settings-tabs button{background:transparent;color:#b1b1b8;padding:7px 12px;border-radius:8px;font-size:13px;font-weight:600}
+.settings-tabs button:hover{color:#fff}
+.settings-tabs button[aria-selected=true]{background:#2a2a30;color:#f6f6f8}
+.appearance-panel{padding:clamp(14px,2.5vw,24px)}
+.appearance-panel .help{margin:4px 0 16px}
+.sidebar-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sidebar-choice{position:relative;display:grid;gap:9px;cursor:pointer;margin:0;padding:10px;
+  min-width:0;border:1px solid #34343b;border-radius:14px;background:#1b1b1f;color:#c2c2ca;font-size:13px;font-weight:600}
+.sidebar-choice:hover{border-color:#66666f;color:#fafafa}
+.sidebar-choice:has(:checked){border-color:#a5a5b2;background:#24242a;color:#fff}
+.sidebar-choice:has(:focus-visible){outline:2px solid #eee;outline-offset:3px}
+.sidebar-choice input{position:absolute;width:1px;height:1px;opacity:0}
+.choice-label{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.choice-label::after{content:'';width:13px;height:13px;flex:none;border:1px solid #767680;border-radius:50%}
+.sidebar-choice:has(:checked) .choice-label::after{border-color:#e3e3e8;background:radial-gradient(circle,#e3e3e8 0 41%,transparent 47%)}
+.sidebar-sample{position:relative;display:block;min-width:0;height:88px;overflow:hidden;border:1px solid #303035;border-radius:9px;
+  background:radial-gradient(ellipse at 75% 0,#242429,#111114 85%)}
+.sample-rail{position:absolute;inset:5px auto 5px 5px;width:22px;border:1px solid #48484f;border-radius:7px;background:linear-gradient(#333339,#1b1b1f)}
+.sample-rail::before{content:'';position:absolute;top:5px;left:calc(50% - 3px);width:6px;height:6px;border:1px solid #bdbdc5;border-radius:2px;transform:rotate(-16deg)}
+.sample-rail::after{content:'';position:absolute;top:19px;left:calc(50% - 3px);width:6px;height:6px;border-radius:2px;
+  background:#e1e1e7;box-shadow:0 10px #676771,0 20px #676771,0 30px #676771}
+.sample-hero{position:absolute;inset:15px 9px 32px 36px;border:1px solid #303037;border-radius:6px;
+  background:repeating-radial-gradient(ellipse at 65% 127%,transparent 0 8px,#3c3c444a 9px 10px)}
+.sample-hero::before{content:'';position:absolute;top:7px;left:calc(50% - 6px);width:12px;height:12px;
+  border-radius:50%;background:#dadade;box-shadow:0 0 0 3px #ffffff24}
+.sample-details{position:absolute;inset:auto 9px 11px 36px;height:14px;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.sample-details i{border:1px solid #33333a;border-radius:4px;background:#202026}
+[data-sample=built-in] .sample-rail{inset:0 auto 0 0;width:25px;border-width:0 1px 0 0;border-radius:0;background:#242429}
+[data-sample=built-in] .sample-rail::before{top:8px}
+[data-sample=built-in] .sample-rail::after{top:22px}
+[data-sample=bare] .sample-rail{border:0;background:none}
+[data-sample=bare] .sample-hero,[data-sample=bare] .sample-details{left:31px}
+[data-sample=dock] .sample-rail{inset:15px auto 15px 5px}
+[data-sample=dock] .sample-rail::before{display:none}
+[data-sample=dock] .sample-rail::after{top:9px}
+@media(max-width:520px){.sidebar-sample{height:68px}.sidebar-choice{padding:7px}.sidebar-choices{gap:8px}}
+@font-face{
+  font-family:'Plus Country Flags';src:url(/fonts/PlusCountryFlags.ttf) format('truetype');
+  font-weight:400;font-style:normal;font-display:block;unicode-range:U+1F1E6-1F1FF
+}
+.server-flag{display:inline-block;margin-inline-end:.32em;vertical-align:-.06em;
+  font:400 1.04em/1 'Plus Country Flags','Segoe UI Emoji',sans-serif}
+/* Routing scope and regional policy */
+#regionalCard{background:linear-gradient(112deg,#18191c,#131315);border:1px solid #35363c;gap:14px;padding:15px 16px}
+#regionalCard .flag-ru{flex:none;width:43px;height:43px;border-radius:13px;background:linear-gradient(#fff 33.333%,#174ea8 33.333% 66.667%,#db322e 66.667%);box-shadow:inset 0 0 0 1px #fff2,0 3px 9px #0004}
+.region-controls{margin-left:auto;display:grid;justify-items:end;gap:7px;flex:none}
+#russianStatus{font-size:11px;color:#ffca72;border:1px solid #634822;background:#322618;transition:background .22s,color .22s,border-color .22s}
+#russianStatus.on{background:#152c22;color:#8ce4b5;border-color:#29533c}
+#russianToggle{width:39px;height:22px;justify-content:flex-start;background:#303036;border-color:#494950}
+#russianToggle::before{width:16px;height:16px;transition:transform .24s cubic-bezier(.22,.9,.29,1)}
+#russianToggle[aria-checked=true]{background:#238a56;border-color:#36aa70}
+#russianToggle[aria-checked=true]::before{transform:translateX(17px)}
+#presetChoices{max-height:44vh}
+#presetChoices label{cursor:pointer}
+@media(max-width:720px){
+ #regionalCard{padding:12px;gap:10px}
+ #regionalCard .flag-ru{width:36px;height:36px;border-radius:11px}
+ .routing-profile-box select{max-width:118px}
+ .routing-list-head,.routing-profiles{flex-wrap:wrap}
+ .route-row{gap:5px;padding:8px}
+ .route-row .route-icon{display:none}
+ .route-row{grid-template-columns:minmax(0,1fr) auto auto auto auto}
+ .server-actions .btn{font-size:12px;padding-inline:9px}
+}
+</style></head><body>
+<canvas id="backgroundParticles" aria-hidden="true"></canvas>
+<svg aria-hidden="true" style="position:absolute;width:0;height:0"><defs>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></symbol>
+<symbol id="power" viewBox="0 0 24 24"><path d="M12 2v10m-5.8-7a8.6 8.6 0 1 0 11.6 0"/></symbol>
+<symbol id="server" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01m9-9h2m-2 9h2"/></symbol>
+<symbol id="route" viewBox="0 0 24 24"><rect x="2.5" y="3" width="6" height="6" rx="1.5"/><rect x="15.5" y="15" width="6" height="6" rx="1.5"/><path d="M8.5 6h6a4 4 0 0 1 4 4v5m-4-3 4 4 4-4M5 13v5h5"/></symbol>
+<symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="time" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="pulse" viewBox="0 0 24 24"><path d="M2 12h4l3-7 5 14 3-7h5"/></symbol>
+<symbol id="delete" viewBox="0 0 24 24"><path d="M4 6h16M9 6V3h6v3m-9 0 1 14h10l1-14m-8 4v6m4-6v6"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 21h8m-4-5v5"/></symbol>
+<symbol id="apps" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 3v7M14 6.5h7"/></symbol>
+<symbol id="spark" viewBox="0 0 24 24"><path d="M9.5 4 11 9l5 1.5L11 12l-1.5 5L8 12l-5-1.5L8 9l1.5-5ZM18 12l1 3 3 1-3 1-1 3-1-3-3-1 3-1 1-3Z"/></symbol>
+<symbol id="world" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></symbol>
+<symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></symbol>
+<symbol id="edit" viewBox="0 0 24 24"><path d="M4 20l1-5L16 4a2 2 0 0 1 4 4L9 19l-5 1ZM13.5 6.5l4 4"/></symbol>
+<symbol id="file-in" viewBox="0 0 24 24"><path d="M12 3v11m-4-4 4 4 4-4M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></symbol>
+<symbol id="file-out" viewBox="0 0 24 24"><path d="M12 15V4m-4 4 4-4 4 4M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></symbol>
+<symbol id="nav-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/></symbol>
+<symbol id="nav-gear" viewBox="0 0 24 24"><path d="M10 3h4l.7 2.6 2 .9 2.4-.9 1.8 3.2-1.9 1.9v2.6l1.9 1.9-1.8 3.2-2.4-.9-2 .9L14 21h-4l-.7-2.6-2-.9-2.4.9-1.8-3.2L5 13.3v-2.6L3.1 8.8l1.8-3.2 2.4.9 2-.9z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="nav-collapse-icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M8 4v16m7-11-3 3 3 3"/></symbol>
+<symbol id="nav-download" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 17v3h16v-3"/></symbol>
+<symbol id="subscription-refresh" viewBox="0 0 24 24"><path d="M20 5v5h-5M4 19v-5h5"/><path d="M20 10a8 8 0 0 0-13.6-4M4 14a8 8 0 0 0 13.6 4"/></symbol>
+</defs></svg>
+<div class="frame nav-collapsed" data-sidebar-style="floating">
+<header class="top">
+<div class="brand"><i><img src="/brand/ping.png" alt=""></i><span>PlusVPN</span></div>
+<nav class="nav" id="mainNav" aria-label="Разделы">
+  <button type="button" data-page="home" class="current" aria-current="page" data-tip="Главная"><svg aria-hidden="true"><use href="#nav-home"/></svg><span class="nav-label">Главная</span></button>
+  <button type="button" data-page="servers" data-tip="Серверы"><svg aria-hidden="true"><use href="#server"/></svg><span class="nav-label">Серверы</span></button>
+  <button type="button" data-page="settings" data-tip="Правила"><svg aria-hidden="true"><use href="#route"/></svg><span class="nav-label">Правила</span></button>
+  <button type="button" data-page="about" data-tip="Настройки"><svg aria-hidden="true"><use href="#nav-gear"/></svg><span class="nav-label">Настройки</span></button>
+</nav>
+
+<footer class="sidebar-status" aria-label="Локальный профиль">
+  <span class="access-tag access-active"><span class="access-dot"></span><span class="access-caption">Профиль</span><strong class="access-time">Локальный</strong></span>
+  <button id="railAccess" class="rail-access" type="button" aria-label="Локальный профиль" data-tip="Локальный профиль"><svg><use href="#lock"/></svg></button>
+  <div class="sidebar-update-meta"><span id="version"></span></div>
+</footer>
+<button id="collapseNav" class="nav-collapse" type="button" aria-controls="mainNav" aria-expanded="false" aria-label="Развернуть меню" data-tip="Развернуть меню">
+  <svg aria-hidden="true"><use href="#nav-collapse-icon"/></svg><span class="nav-label">Свернуть меню</span>
+</button>
+</header>
+<main><section class="page" id="home"><div class="page-head"><h1>Главная</h1></div>
+<div class="panel" id="hero">
+<svg class="hero-waves" id="heroWaves" viewBox="0 0 1200 145" preserveAspectRatio="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="waveInk">
+      <stop stop-color="#a7a9b7" stop-opacity=".04"/>
+      <stop offset=".23" stop-color="#a7a9b7" stop-opacity=".17"/>
+      <stop offset=".52" stop-color="#a7a9b7" stop-opacity=".30"/>
+      <stop offset=".8" stop-color="#a7a9b7" stop-opacity=".17"/>
+      <stop offset="1" stop-color="#a7a9b7" stop-opacity=".04"/>
+    </linearGradient>
+    <pattern id="waveDots" width="11" height="11" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r=".65" fill="#989aa6" fill-opacity=".32" stroke="none"/>
+    </pattern>
+    <linearGradient id="waveFade" x2="0" y2="1">
+      <stop stop-color="white" stop-opacity="0"/>
+      <stop offset=".65" stop-color="white" stop-opacity=".40"/>
+      <stop offset="1" stop-color="white" stop-opacity=".72"/>
+    </linearGradient>
+    <mask id="waveMask">
+      <rect width="1200" height="145" fill="url(#waveFade)" stroke="none"/>
+    </mask>
+  </defs>
+  <rect width="1200" height="145" fill="url(#waveDots)" mask="url(#waveMask)" stroke="none"/>
+  <g class="wave-lines" stroke="url(#waveInk)" stroke-width="1.1" fill="none">
+    <path d="M-35 106C143 124 248 66 422 84S647 130 821 93S1068 69 1235 110"/>
+    <path d="M-35 115C144 131 244 75 423 90S642 139 824 100S1059 80 1235 115"/>
+    <path d="M-35 123C151 136 260 83 428 99S648 144 824 107S1051 89 1235 123"/>
+    <path d="M-35 133C150 143 274 95 431 107S645 150 818 117S1048 99 1235 131"/>
+    <path d="M-35 143C160 150 278 107 432 116S641 156 826 128S1059 108 1235 139"/>
+    <path d="M-35 153C170 158 296 116 435 125S635 165 830 139S1054 118 1235 149"/>
+  </g>
+</svg><div class="hero-content"><span class="pill"><span class="dot"></span><span id="badge">Офлайн</span></span><h2 class="hero-title" id="heroTitle">Нет подключения</h2><p class="hero-sub" id="subtitle">Добавьте подписку своего провайдера.</p><button class="btn light" id="primary"><svg><use id="primaryIcon" href="#plus"/></svg><span id="primaryText">Добавить подписку</span></button></div></div>
+<div class="cards"><button class="card" id="serverCard"><span class="symbol"><svg><use href="#server"/></svg></span><span class="card-text"><span class="label">Активный сервер</span><strong id="activeName">Не выбран</strong></span><svg class="arrow"><use href="#next"/></svg></button><button class="card" id="modeCard"><span class="symbol"><svg><use href="#route"/></svg></span><span class="card-text"><span class="label">Маршрутизация</span><strong id="modeName">Весь трафик</strong></span><svg class="arrow"><use href="#next"/></svg></button></div><div class="stats"><div><small>↓ Приём</small><strong id="down">—</strong> Мбит/с</div><div><small>↑ Отдача</small><strong id="up">—</strong> Мбит/с</div><div><small>Время сеанса</small><strong id="elapsed">—</strong></div></div><div class="ipbox"><span><span id="ipLabel">Ваш внешний IP</span><b id="ipValue">—</b><small class="ip-state" id="ipState">VPN отключён</small></span><button class="btn soft" title="Запросить IP через api.ipify.org" id="checkIp">Обновить IP</button></div><div class="transport"><div><button data-transport="tun">TUN</button><button data-transport="proxy">Прокси</button></div><small id="modeHelp"></small></div><span id="latency" hidden></span></section>
+<section class="page" id="servers" hidden>
+  <div class="page-head">
+    <h1>Мои серверы</h1>
+    <div class="server-actions">
+      <button class="btn soft" id="ping" title="Проверить задержку до серверов по ICMP" aria-label="Проверить пинг"><svg viewBox="0 0 24 24"><path d="M4 19a10 10 0 1 1 16 0M12 14l5-6"/><circle cx="12" cy="14" r="1"/></svg></button>
+      <button class="btn soft" id="refreshSubscriptions"><svg aria-hidden="true"><use href="#subscription-refresh"/></svg><span id="refreshSubscriptionsLabel">Обновить подписку</span></button>
+      <button class="btn" id="add"><svg><use href="#plus"/></svg>Добавить подписку</button>
+    </div>
+  </div>
+  <div class="tools"><input type="search" id="findServer" placeholder="Поиск сервера" aria-label="Поиск сервера"><select id="sortServer" aria-label="Сортировка"><option value="saved">По порядку</option><option value="name">По названию</option><option value="ping">По пингу</option></select></div>
+  <p class="import-result" id="importResult" role="status" hidden></p>
+  <div id="list"></div>
+</section>
+<section class="page" id="settings" hidden>
+  <div class="routing-head">
+    <div><h1>Маршрутизация</h1><p class="help">Выберите, какой трафик направлять через VPN.</p></div>
+  </div>
+  <div class="routing-modes" role="group" aria-label="Режим маршрутизации">
+    <button class="routing-mode" type="button" data-route-mode="full" aria-pressed="false">
+      <span class="route-icon"><svg aria-hidden="true"><use href="#monitor"/></svg></span>
+      <span><strong>Весь ПК</strong><small>VPN для всех приложений</small></span>
+      <span class="mode-indicator" aria-hidden="true"></span>
+    </button>
+    <button class="routing-mode" type="button" data-route-mode="split" aria-pressed="false">
+      <span class="route-icon"><svg aria-hidden="true"><use href="#route"/></svg></span>
+      <span><strong>Приложения и сайты</strong><small>Через VPN идёт только выбранный трафик</small></span>
+      <span class="mode-indicator" aria-hidden="true"></span>
+    </button>
+  </div>
+  <p class="routing-lock" id="routingAdmin" hidden>Для TUN перезапустите приложение и подтвердите запрос Windows.</p>
+  <p class="routing-lock" id="routingLock" hidden>Отключитесь от VPN, чтобы изменить маршрутизацию.</p>
+  <div class="routing-note" id="fullNote" hidden>
+    <span class="route-icon"><svg aria-hidden="true"><use href="#lock"/></svg></span>
+    <span><strong>Все приложения через VPN</strong><small>Маршрут для российских сайтов задаётся ниже.</small></span>
+  </div>
+  <div class="routing-region" id="regionalCard">
+    <span class="flag-ru" role="img" aria-label="Россия"></span>
+    <span><strong>Российские сайты</strong><small id="russianHelp"></small></span>
+    <span class="region-controls">
+      <span class="rule-chip" id="russianStatus"></span>
+      <button class="route-toggle" id="russianToggle" type="button" role="switch" aria-label="Российские сайты через VPN" aria-describedby="russianHelp" aria-checked="false"></button>
+    </span>
+  </div>
+  <div id="routingSplit" hidden>
+    <div class="routing-actions">
+      <div class="routing-quick">
+        <span class="route-icon"><svg aria-hidden="true"><use href="#apps"/></svg></span>
+        <div><strong>Приложения</strong><small>Выберите программы для VPN.</small></div>
+        <button class="btn light" id="openApps" type="button">Открыть</button>
+      </div>
+      <div class="routing-quick">
+        <span class="route-icon"><svg aria-hidden="true"><use href="#spark"/></svg></span>
+        <div><strong>Готовые правила</strong><small>Выберите нужные сервисы.</small></div>
+        <button class="btn light" id="routingPreset" type="button">Выбрать</button>
+      </div>
+    </div>
+    <div class="routing-list-head">
+      <h2>Мои правила <span id="routingCount" class="rule-count">0</span></h2>
+      <div class="routing-buttons">
+        <button class="iconbtn routing-file" id="importRules" type="button" aria-label="Импортировать профиль" title="Импортировать профиль"><svg aria-hidden="true"><use href="#file-in"/></svg></button>
+        <button class="iconbtn routing-file" id="exportRules" type="button" aria-label="Экспортировать профиль" title="Экспортировать профиль"><svg aria-hidden="true"><use href="#file-out"/></svg></button>
+        <button class="btn" id="addRule" type="button"><svg aria-hidden="true"><use href="#plus"/></svg>Добавить</button>
+      </div>
+    </div>
+    <input type="file" id="rulesFile" accept=".json,application/json" hidden>
+    <div class="routing-profiles">
+      <div class="routing-profile-box">
+        <select id="routeProfile" aria-label="Профиль правил"></select>
+        <button class="iconbtn" id="editProfile" type="button" aria-label="Переименовать профиль" title="Переименовать профиль"><svg aria-hidden="true"><use href="#edit"/></svg></button>
+        <button class="iconbtn" id="deleteProfile" type="button" aria-label="Удалить профиль" title="Удалить профиль"><svg aria-hidden="true"><use href="#delete"/></svg></button>
+      </div>
+      <button class="btn soft" id="addProfile" type="button"><svg aria-hidden="true"><use href="#plus"/></svg>Создать профиль</button>
+    </div>
+    <label class="routing-search"><svg aria-hidden="true"><use href="#search"/></svg><input id="routingSearch" type="search" placeholder="Поиск по правилам" aria-label="Поиск по правилам"></label>
+    <div class="routing-rows" id="routingRows"></div>
+  </div>
+  <div class="route-save" id="routeSave" hidden><small>Есть несохранённые изменения</small><button class="btn soft" id="resetRoutes" type="button">Отменить</button><button class="btn" id="applyRoutes" type="button">Сохранить</button></div>
+  <details class="routing-diagnostics">
+    <summary>Диагностика клиента</summary>
+    <div class="settingrow"><p class="help" id="diag">Проверить конфигурацию в sing-box.</p><button class="btn soft" id="test" type="button">Проверить</button></div>
+  </details>
+</section>
+<section class="page about-page" id="about" hidden>
+  <div class="page-head"><h1>Настройки</h1></div>
+  <div class="settings-tabs" role="tablist" aria-label="Разделы настроек">
+    <button id="generalTab" type="button" role="tab" data-settings-tab="general" aria-selected="true" aria-controls="generalPanel">Общие</button>
+    <button id="appearanceTab" type="button" role="tab" data-settings-tab="appearance" aria-selected="false" aria-controls="appearancePanel" tabindex="-1">Внешний вид</button>
+  </div>
+  <div id="generalPanel" role="tabpanel" aria-labelledby="generalTab">
+    <div class="sheet about-row">
+      <div><h2>Сворачивать в трей</h2><p class="help">При закрытии окна соединение остаётся активным. Открыть приложение или выйти можно через значок в трее.</p></div>
+      <button id="traySetting" class="route-toggle" type="button" role="switch" aria-label="Сворачивать в трей" aria-checked="true"></button>
+    </div>
+    <div class="sheet about-card">
+      <span class="about-logo"><img src="/brand/ping.png" alt=""></span>
+      <div><h2>О программе</h2><p class="help">PlusVPN · локальная версия для Windows.</p></div>
+      <dl><div><dt>Версия приложения</dt><dd id="aboutVersion">—</dd></div><div><dt>Сетевое ядро</dt><dd>sing-box 1.14.8</dd></div><div><dt>Драйвер TUN</dt><dd>Wintun 0.14.1</dd></div></dl>
+      <div class="lockline about-privacy"><svg aria-hidden="true"><use href="#lock"/></svg>Профили защищены Windows DPAPI</div>
+    </div>
+<div class="about-exit"><button type="button" class="btn soft" id="exitApp">Выйти из приложения</button></div>
+  </div>
+  <div id="appearancePanel" role="tabpanel" aria-labelledby="appearanceTab" hidden>
+    <div class="sheet appearance-panel">
+      <h2 id="sidebarStyleTitle">Боковое меню</h2>
+      <p class="help">Выберите, как выглядит меню в свёрнутом виде.</p>
+      <div class="sidebar-choices" role="radiogroup" aria-labelledby="sidebarStyleTitle">
+        <label class="sidebar-choice"><input type="radio" name="sidebarStyle" value="floating" checked>
+          <span class="sidebar-sample" data-sample="floating" aria-hidden="true"><span class="sample-rail"></span><span class="sample-hero"></span><span class="sample-details"><i></i><i></i></span></span>
+          <span class="choice-label">Плавающая</span>
+        </label>
+        <label class="sidebar-choice"><input type="radio" name="sidebarStyle" value="built-in">
+          <span class="sidebar-sample" data-sample="built-in" aria-hidden="true"><span class="sample-rail"></span><span class="sample-hero"></span><span class="sample-details"><i></i><i></i></span></span>
+          <span class="choice-label">Встроенная</span>
+        </label>
+        <label class="sidebar-choice"><input type="radio" name="sidebarStyle" value="bare">
+          <span class="sidebar-sample" data-sample="bare" aria-hidden="true"><span class="sample-rail"></span><span class="sample-hero"></span><span class="sample-details"><i></i><i></i></span></span>
+          <span class="choice-label">Без рамки</span>
+        </label>
+        <label class="sidebar-choice"><input type="radio" name="sidebarStyle" value="dock">
+          <span class="sidebar-sample" data-sample="dock" aria-hidden="true"><span class="sample-rail"></span><span class="sample-hero"></span><span class="sample-details"><i></i><i></i></span></span>
+          <span class="choice-label">Док</span>
+        </label>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+</div>
+<dialog class="modal" id="quickServerDialog">
+  <div class="rowhead"><h2>Выбрать сервер</h2><button class="iconbtn" data-close="quickServerDialog" aria-label="Закрыть"><svg><use href="#close"/></svg></button></div>
+  <label for="quickServer">Сервер</label><select class="quick-select" id="quickServer"></select>
+  <p class="help" id="quickHint"></p>
+  <div class="actions"><button type="button" class="btn soft" id="allServers">Все серверы</button><button type="button" class="btn" id="chooseServer">Выбрать</button></div>
+</dialog>
+
+<dialog class="modal activation" id="importDialog" aria-labelledby="importTitle">
+  <span class="about-logo"><img src="/brand/ping.png" alt=""></span>
+  <h2 id="importTitle">Добавить подписку</h2>
+  <p class="help">Вставьте ссылку от провайдера или откройте файл с серверами.</p>
+  <form id="importForm">
+    <label for="key">Ссылка или список серверов</label>
+    <textarea id="key" placeholder="https://…" required spellcheck="false" autocomplete="off" maxlength="4194304" style="min-height:44px;height:48px;max-height:180px;resize:vertical"></textarea>
+    <p id="formError" class="error-text" role="alert"></p>
+    <div class="actions"><label class="btn soft pick" style="display:inline-flex;align-items:center;margin:0 auto 0 0">Из файла<input id="feedFile" type="file" accept=".json,.yaml,.yml,.txt,.conf"></label><button type="button" class="btn soft" data-close="importDialog">Отмена</button><button class="btn" id="importBtn">Добавить</button></div>
+  </form>
+</dialog>
+<dialog class="modal" id="removeDialog"><h2>Удалить сервер?</h2><p id="removeName" class="help"></p><div class="actions"><button class="btn soft" data-close="removeDialog">Отмена</button><button class="btn" id="removeConfirm">Удалить</button></div></dialog>
+<dialog class="modal route-modal" id="ruleDialog">
+  <div class="rowhead"><h2 id="ruleTitle">Новое правило</h2><button type="button" class="iconbtn" data-close="ruleDialog" aria-label="Закрыть"><svg aria-hidden="true"><use href="#close"/></svg></button></div>
+  <form id="ruleForm">
+    <label for="ruleName">Название</label><input id="ruleName" maxlength="70" placeholder="Например, рабочий сайт">
+    <label for="ruleKind">Тип</label><select id="ruleKind"><option value="domain">Домен и поддомены</option><option value="process">Приложение или процесс</option><option value="service">Сервис</option></select>
+    <label for="ruleVia">Направление</label><select id="ruleVia"><option value="vpn">Через VPN</option><option value="direct">Напрямую</option></select>
+    <label for="ruleValues" id="ruleValueLabel">Домены</label><textarea id="ruleValues" spellcheck="false" required></textarea>
+    <p class="help" id="ruleValueHelp">По одному домену на строку.</p>
+    <p id="ruleError" class="error-text" role="alert"></p>
+    <div class="actions"><button class="btn soft" type="button" data-close="ruleDialog">Отмена</button><button class="btn" type="submit">Сохранить</button></div>
+  </form>
+</dialog>
+<dialog class="modal route-modal" id="presetDialog" aria-labelledby="presetTitle">
+  <h2 id="presetTitle">Готовые правила</h2>
+  <p class="help" id="presetHint"></p>
+  <form id="presetForm">
+    <div id="presetChoices" class="app-picks"></div>
+    <div class="actions"><button type="button" class="btn soft" data-close="presetDialog">Отмена</button><button class="btn" type="submit" id="addPresets" disabled>Добавить</button></div>
+  </form>
+</dialog>
+<dialog class="modal route-modal" id="appDialog">
+  <div class="rowhead"><h2>Приложения</h2><button type="button" class="iconbtn" data-close="appDialog" aria-label="Закрыть"><svg aria-hidden="true"><use href="#close"/></svg></button></div>
+  <p class="help" id="appScopeHelp"></p>
+  <form id="appForm">
+    <label for="appSearch">Поиск программ</label><input id="appSearch" type="search" placeholder="Имя процесса">
+    <div id="appPicks" class="app-picks"></div>
+    <label class="btn soft pick routing-file-picker">Выбрать EXE<input id="routingExe" type="file" accept=".exe" multiple></label>
+    <label for="appManual">Имена других процессов</label><input id="appManual" placeholder="Discord.exe, Telegram.exe">
+    <p id="appError" class="error-text" role="alert"></p>
+    <div class="actions"><button class="btn soft" type="button" data-close="appDialog">Отмена</button><button class="btn" type="submit">Сохранить выбор</button></div>
+  </form>
+</dialog>
+<dialog class="modal route-modal" id="profileDialog">
+  <div class="rowhead"><h2 id="profileTitle">Новый профиль</h2><button type="button" class="iconbtn" data-close="profileDialog" aria-label="Закрыть"><svg aria-hidden="true"><use href="#close"/></svg></button></div>
+  <form id="profileForm">
+    <label for="profileName">Название</label><input id="profileName" maxlength="60" required>
+    <p id="profileError" class="error-text" role="alert"></p>
+    <div class="actions"><button class="btn soft" type="button" data-close="profileDialog">Отмена</button><button class="btn" type="submit">Сохранить</button></div>
+  </form>
+</dialog>
+<dialog class="modal" id="routeRemoveDialog"><h2 id="routeRemoveTitle">Удалить?</h2><p id="routeRemoveName" class="help"></p><div class="actions"><button class="btn soft" type="button" data-close="routeRemoveDialog">Отмена</button><button class="btn" id="routeRemoveConfirm" type="button">Удалить</button></div></dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),icon=n=>'<svg aria-hidden="true"><use href="#'+n+'"/></svg>';
+let state={profiles:[],phase:'idle',mode:'tun',port:2080},page='home',target='',toastTimer;
+const locked=()=>['starting','online','unverified','stopping'].includes(state.phase);
+
+function send(cmd,fields={}){window.chrome.webview.postMessage({cmd,...fields})}
+window.chrome.webview.addEventListener('message',e=>{
+  if(e.data.action==='stats'){
+    const s=e.data;
+    for(const [i,id] of ['down','up'].entries())$(id).textContent=s.rate?s.rate[i].toLocaleString('ru',{maximumFractionDigits:2}):'—';
+    return;
+  }
+  window.receive(e.data);
+});
+$('feedFile').onchange=async e=>{
+ const file=e.target.files[0];e.target.value='';if(!file)return;
+ if(file.size>4194304){$('formError').textContent='Размер файла превышает 4 МБ.';return;}
+ $('key').value=await file.text();
+};
+function say(text){clearTimeout(toastTimer);$('toast').textContent=text;$('toast').hidden=false;toastTimer=setTimeout(()=>$('toast').hidden=true,5500)}
+function paintPage(p){page=p;document.querySelectorAll('main>.page').forEach(e=>e.hidden=e.id!==p);document.querySelectorAll('[data-page]').forEach(b=>{b.classList.toggle('current',b.dataset.page===p);b.setAttribute('aria-current',b.dataset.page===p?'page':'false')});if(p==='settings')renderRouting()}
+let change=0, motion;
+async function showPage(p){const ticket=++change;motion?.cancel();if(p===page)return;
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(!reduce){motion=$(page).animate([{opacity:1,transform:'translateY(0)'},{opacity:0,transform:'translateY(-4px)'}],{duration:110,easing:'ease-in',fill:'forwards'});try{await motion.finished}catch{}}
+ if(ticket!==change)return;motion?.cancel();paintPage(p);
+ if(!reduce){motion=$(p).animate([{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'translateY(0)'}],{duration:235,easing:'cubic-bezier(.2,.8,.2,1)'});}
+}
+const frame = document.querySelector('.frame');
+const sidebarStyles = document.querySelectorAll('input[name=sidebarStyle]');
+const defaultAppearance = {sidebarStyle:'floating', sidebarCollapsed:true};
+const settingsTabs = [...document.querySelectorAll('[data-settings-tab]')];
+
+function labelControl(button, label) {
+  button.dataset.tip = label;
+  button.setAttribute('aria-label', label);
+}
+
+function paintAppearance(appearance) {
+  frame.dataset.sidebarStyle = appearance.sidebarStyle;
+  frame.classList.toggle('nav-collapsed', appearance.sidebarCollapsed);
+  const toggle = $('collapseNav');
+  toggle.setAttribute('aria-expanded', String(!appearance.sidebarCollapsed));
+  labelControl(toggle, appearance.sidebarCollapsed ? 'Развернуть меню' : 'Свернуть меню');
+  for (const choice of sidebarStyles) choice.checked = choice.value === appearance.sidebarStyle;
+}
+
+function selectSettingsTab(selected) {
+  for (const tab of settingsTabs) {
+    const active = tab.dataset.settingsTab === selected;
+    tab.setAttribute('aria-selected', String(active));
+    tab.tabIndex = active ? 0 : -1;
+    $(tab.getAttribute('aria-controls')).hidden = !active;
+  }
+}
+
+for (const [index, tab] of settingsTabs.entries()) {
+  tab.onclick = () => selectSettingsTab(tab.dataset.settingsTab);
+  tab.onkeydown = event => {
+    let next;
+    switch (event.key) {
+      case 'ArrowLeft': next = (index + settingsTabs.length - 1) % settingsTabs.length; break;
+      case 'ArrowRight': next = (index + 1) % settingsTabs.length; break;
+      case 'Home': next = 0; break;
+      case 'End': next = settingsTabs.length - 1; break;
+      default: return;
+    }
+    event.preventDefault();
+    settingsTabs[next].click();
+    settingsTabs[next].focus();
+  };
+}
+
+for (const choice of sidebarStyles) {
+  choice.onchange = () => {
+    if (choice.checked) send('setAppearance', {appearance:{sidebarStyle:choice.value, sidebarCollapsed:true}});
+  };
+}
+
+$('collapseNav').onclick = () => {
+  const appearance = state.appearance || defaultAppearance;
+  send('setAppearance', {appearance:{...appearance, sidebarCollapsed:!appearance.sidebarCollapsed}});
+};
+$('railAccess').onclick = () => {
+  selectSettingsTab('general');
+  showPage('about');
+};
+
+function openImport(forRefresh = false) {
+  if (state.importing) return;
+  if (!forRefresh && locked()) { say('Сначала отключите соединение.'); return; }
+  $('importTitle').textContent = forRefresh ? 'Обновить подписку' : 'Добавить подписку';
+  $('formError').textContent = '';
+  $('importBtn').textContent = forRefresh ? 'Обновить' : 'Добавить';
+  $('importBtn').disabled = false;
+  $('importDialog').showModal();
+  $('key').focus();
+}
+$('refreshSubscriptions').onclick = () => {
+  if (state.importing) return;
+  if(locked()){say('Сначала отключите соединение.');return;}
+  if (!state.hasSubscription) { openImport(true); return; }
+  $('refreshSubscriptions').disabled = true;
+  send('refreshSubscriptions');
+};
+let routingDraft=null,routingBaseline='',routingEnabled=false,editingRule=null,editingProfile=false,deleteRoute=null,appChoices=new Set();
+const maxRouteFile=256*1024;
+const routeId=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,14);
+const routeProfile=()=>routingDraft?.profiles.find(p=>p.id===routingDraft.activeId);
+const snapshot=()=>JSON.stringify([routingDraft,routingEnabled]);
+const changed=()=>!!routingDraft&&snapshot()!==routingBaseline;
+const makeProfile=(name)=>({id:routeId(),name,russianSites:false,entries:[]});
+const makeRule=(kind,name,values)=>({id:routeId(),kind,name,values,enabled:true,via:'vpn'});
+const textLine=(text)=>text.trim().slice(0,70);
+const ruleType={domain:'Домены',process:'Процессы',service:'Сервис'};
+const ruleIcon={domain:'world',process:'monitor',service:'spark'};
+const presets=[
+  ['Discord','Discord.exe','discord.com discord.gg discordapp.com discordapp.net discord.media'],
+  ['Telegram','Telegram.exe','telegram.org t.me telegram.me'],
+  ['YouTube','','youtube.com youtu.be youtube-nocookie.com googlevideo.com ytimg.com youtubei.googleapis.com ggpht.com'],
+  ['ChatGPT','ChatGPT.exe','chatgpt.com openai.com oaistatic.com oaiusercontent.com'],
+  ['Claude','Claude.exe','claude.ai claude.com anthropic.com'],
+  ['Twitch','','twitch.tv ttvnw.net jtvnw.net twitchcdn.net'],
+  ['SoundCloud','','soundcloud.com sndcdn.com media-streaming.soundcloud.cloud'],
+  ['Spotify','Spotify.exe','spotify.com scdn.co spotifycdn.com']
+];
+
+function resetRouting(){
+  if(!state.routing)return;
+  routingDraft=structuredClone(state.routing);
+  routingEnabled=!!state.rules?.enabled;
+  routingBaseline=snapshot();
+  renderRouting();
+}
+function routeButton(id,disabled){$(id).disabled=disabled;}
+function routeAdd(entry){
+  const items=routeProfile().entries;
+  if(items.some(e=>e.kind===entry.kind && e.values.join('\n').toLowerCase()===entry.values.join('\n').toLowerCase()))return false;
+  items.push(entry);
+  return true;
+}
+function routingLockStatus(){
+  const busy=locked();
+  document.querySelectorAll('[data-route-mode]').forEach(b=>{b.disabled=busy||!routingDraft;b.setAttribute('aria-pressed',String((b.dataset.routeMode==='split')===routingEnabled));});
+  $('routingLock').hidden=!busy;$('routingAdmin').hidden=state.admin!==false;
+  ['openApps','routingPreset','importRules','addRule','editProfile','addProfile','russianToggle','routeProfile'].forEach(id=>routeButton(id,busy||!routingDraft));
+  routeButton('exportRules',!routingDraft);
+  routeButton('deleteProfile',busy||!routingDraft||routingDraft.profiles.length<2);
+  routeButton('applyRoutes',busy||!changed());
+  routeButton('resetRoutes',!changed());
+  $('routeSave').hidden=!changed();
+}
+function renderRouting(){
+  routingLockStatus();
+  $('fullNote').hidden=routingEnabled;
+  $('routingSplit').hidden=!routingEnabled;
+  const p=routeProfile();if(!p)return;
+  const select=$('routeProfile');select.replaceChildren(...routingDraft.profiles.map(profile=>new Option(profile.name,profile.id,false,profile.id===p.id)));
+  $('routingCount').textContent=p.entries.length;
+  $('russianToggle').setAttribute('aria-checked',String(p.russianSites));
+  $('russianStatus').textContent=p.russianSites?'Через VPN':'Без VPN';
+  $('russianStatus').classList.toggle('on',p.russianSites);
+  $('russianHelp').textContent=(p.russianSites?'Через VPN':'Напрямую')+' · .ru, .рф, .su, Яндекс, VK и другие сервисы из списка.';
+  renderRoutingRows();
+}
+function renderRoutingRows(){
+  const box=$('routingRows'),p=routeProfile();
+  if(!p)return;
+  const query=$('routingSearch').value.trim().toLowerCase();
+  const entries=p.entries.filter(e=>[e.name,ruleType[e.kind],...e.values].some(v=>v.toLowerCase().includes(query)));
+  if(!entries.length){
+    const empty=document.createElement('p');empty.className='routing-empty';
+    empty.textContent=query?'Подходящих правил нет.':'Добавьте правило или готовый набор.';
+    box.replaceChildren(empty);return;
+  }
+  const rows=entries.map(entry=>{
+    const row=document.createElement('div');row.className='route-row';
+    const symbol=document.createElement('span');symbol.className='route-icon';
+    symbol.innerHTML=icon(ruleIcon[entry.kind]);
+    const copy=document.createElement('div'),name=document.createElement('strong'),desc=document.createElement('small');
+    name.textContent=entry.name;
+    desc.textContent=ruleType[entry.kind]+' · '+entry.values.join(', ');
+    desc.title=desc.textContent;copy.append(name,desc);
+    const via=document.createElement('span');
+    via.className='rule-chip'+(entry.enabled&&entry.via==='vpn'?' on':'');
+    via.textContent=entry.enabled?(entry.via==='vpn'?'Через VPN':'Напрямую'):'Выключено';
+    const toggle=document.createElement('button');toggle.type='button';toggle.className='route-toggle';
+    toggle.setAttribute('role','switch');toggle.setAttribute('aria-checked',String(entry.enabled));toggle.setAttribute('aria-label',entry.name);
+    toggle.disabled=locked();toggle.onclick=()=>{
+      if(locked())return;
+      entry.enabled=!entry.enabled;toggle.setAttribute('aria-checked',String(entry.enabled));
+      via.textContent=entry.enabled?(entry.via==='vpn'?'Через VPN':'Напрямую'):'Выключено';
+      via.classList.toggle('on',entry.enabled&&entry.via==='vpn');routingLockStatus();
+    };
+    const edit=document.createElement('button'),remove=document.createElement('button');
+    for(const btn of [edit,remove]){btn.className='iconbtn';btn.type='button';btn.disabled=locked();}
+    edit.innerHTML=icon('edit');edit.setAttribute('aria-label','Изменить '+entry.name);edit.title='Изменить';edit.onclick=()=>openRule(entry);
+    remove.innerHTML=icon('delete');remove.setAttribute('aria-label','Удалить '+entry.name);remove.title='Удалить';remove.onclick=()=>confirmRouteDelete(false,entry);
+    row.append(symbol,copy,via,toggle,edit,remove);return row;
+  });
+  box.replaceChildren(...rows);
+}
+function updateRuleForm(){
+  const processes=$('ruleKind').value==='process';
+  $('ruleValueLabel').textContent=processes?'Процессы':'Домены';
+  $('ruleValues').placeholder=processes?'Discord.exe':'example.com';
+  $('ruleValueHelp').textContent=processes?'По одному имени EXE или окончанию пути, например Discord/Update.exe.':'По одному домену на строку. Правило включает поддомены.';
+}
+function openRule(entry){
+  if(locked()||!routeProfile())return;
+  editingRule=entry?.id||null;$('ruleTitle').textContent=entry?'Изменить правило':'Новое правило';
+  $('ruleName').value=entry?.name||'';
+  $('ruleKind').value=entry?.kind||'domain';
+  $('ruleVia').value=entry?.via||'vpn';
+  $('ruleValues').value=entry?.values.join('\n')||'';$('ruleError').textContent='';updateRuleForm();$('ruleDialog').showModal();
+}
+function parseRouteValues(text,kind){
+  const raw=text.split(/[\r\n,]+/).map(v=>v.trim()).filter(Boolean);
+  const values=kind==='process'?raw.map(value=>{
+    const path=value.replaceAll('\\','/');
+    const parts=path.split('/');
+    if(path.length>255||!/^.+\.exe$/i.test(parts.at(-1))||/["<>|*?:\x00-\x1f\x7f]/.test(path)||parts.some(part=>!part||part==='.'||part==='..'))throw Error('Укажите имя EXE или окончание пути к нему.');
+    return path;
+  }):raw.map(v=>{
+    const url=new URL(v.includes('://')?v:'https://'+v.replace(/^\*\./,''));
+    const host=url.hostname.replace(/\.$/,'');
+    if(!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(host)||host.split('.').some(d=>d.length>63)||host.length>253)throw Error('Укажите доменное имя, например example.com.');
+    return host;
+  });
+  const result=[...new Map(values.map(v=>[v.toLowerCase(),v])).values()];
+  if(!result.length)throw Error('Укажите хотя бы одно значение.');
+  return result;
+}
+function openProfile(rename){
+  if(locked()||!routeProfile())return;
+  editingProfile=rename;$('profileTitle').textContent=rename?'Переименовать профиль':'Новый профиль';
+  $('profileName').value=rename?routeProfile().name:'';$('profileError').textContent='';$('profileDialog').showModal();
+}
+function confirmRouteDelete(profile,entry){
+  if(locked())return;
+  deleteRoute={profile,id:entry.id};$('routeRemoveName').textContent=entry.name;
+  $('routeRemoveTitle').textContent=profile?'Удалить профиль?':'Удалить правило?';$('routeRemoveDialog').showModal();
+}
+function renderAppPicks(){
+  if(!$('appDialog').open)return;
+  const q=$('appSearch').value.trim().toLowerCase();
+  const selected=new Map([...appChoices].map(n=>[n.toLowerCase(),n]));
+  const matches=[...new Map([...(state.apps||[]),...appChoices].map(n=>[n.toLowerCase(),n])).values()].filter(n=>n.toLowerCase().includes(q)).sort((a,b)=>a.localeCompare(b,'ru'));
+  const nodes=matches.map(name=>{
+    const row=document.createElement('label'),box=document.createElement('input');
+    box.type='checkbox';box.checked=selected.has(name.toLowerCase());box.onchange=()=>{
+      if(box.checked)appChoices.add(name);
+      else for(const n of appChoices)if(n.toLowerCase()===name.toLowerCase())appChoices.delete(n);
+    };
+    row.append(box,document.createTextNode(name));return row;
+  });
+  if(!nodes.length){
+    const empty=document.createElement('p');empty.className='routing-empty';empty.textContent=q?'Программы не найдены.':'Укажите имя процесса или выберите EXE.';nodes.push(empty);
+  }
+  $('appPicks').replaceChildren(...nodes);
+}
+$('openApps').onclick=()=>{
+  if(locked())return;
+  $('appScopeHelp').textContent='Отметьте EXE для VPN. У остальных программ через VPN открываются только выбранные сайты. Для одинаковых имён укажите папку, например Discord/Update.exe.';
+  appChoices=new Set(routeProfile().entries.filter(r=>r.kind==='process'&&r.via==='vpn'&&r.enabled).flatMap(r=>r.values));
+  $('appManual').value='';$('appSearch').value='';$('appError').textContent='';
+  $('appDialog').showModal();renderAppPicks();send('listApps');
+};
+$('appSearch').oninput=renderAppPicks;
+$('routingExe').onchange=e=>{
+  for(const f of e.target.files){if(/\.exe$/i.test(f.name))appChoices.add(f.name);}
+  e.target.value='';renderAppPicks();
+};
+$('appForm').onsubmit=e=>{
+  e.preventDefault();if(locked())return;
+  try{
+    const manual=$('appManual').value.trim();
+    if(manual)for(const name of parseRouteValues(manual,'process'))appChoices.add(name);
+    const p=routeProfile(),selection=new Map([...appChoices].map(n=>[n.toLowerCase(),n]));
+    // Preserve grouped entries and disabled rules when only some EXEs change.
+    const extra=[],chosen=new Set(selection.keys());
+    for(const entry of p.entries){
+      if(entry.kind!=='process')continue;
+      if(entry.via==='direct'&&!entry.enabled)continue;
+      const wanted=entry.values.filter(n=>(entry.via==='direct'?chosen:selection).has(n.toLowerCase()));
+      if(!wanted.length){if(entry.via==='vpn')entry.enabled=false;continue;}
+      if(entry.via==='direct'){
+        const kept=entry.values.filter(n=>!chosen.has(n.toLowerCase()));
+        if(kept.length)entry.values=kept;else entry.enabled=false;
+        continue;
+      }
+      if(wanted.length===entry.values.length){
+        entry.enabled=true;
+        for(const n of wanted)selection.delete(n.toLowerCase());
+      }else{
+        entry.enabled=false;
+      }
+    }
+    for(const name of selection.values())extra.push(makeRule('process',name,[name]));
+    p.entries.push(...extra);
+    $('appDialog').close();renderRouting();
+  }catch(e){$('appError').textContent=e.message;}
+};
+$('ruleKind').onchange=updateRuleForm;
+$('ruleForm').onsubmit=e=>{
+  e.preventDefault();if(locked())return;
+  try{
+    const kind=$('ruleKind').value, values=parseRouteValues($('ruleValues').value,kind),name=textLine($('ruleName').value)||values[0].slice(0,70);
+    const p=routeProfile(),next=makeRule(kind,name,values);
+    next.via=$('ruleVia').value;
+    if(editingRule){
+      const idx=p.entries.findIndex(r=>r.id===editingRule);if(idx<0)return;
+      next.id=editingRule;next.enabled=p.entries[idx].enabled;p.entries[idx]=next;
+    }else{p.entries.push(next);}
+    $('ruleDialog').close();renderRouting();
+  }catch(e){$('ruleError').textContent=e.message||'Проверьте значения правила.';}
+};
+$('profileForm').onsubmit=e=>{
+  e.preventDefault();if(locked())return;
+  const name=$('profileName').value.trim();if(!name){$('profileError').textContent='Укажите название.';return;}
+  if(routingDraft.profiles.some(p=>p.name.toLowerCase()===name.toLowerCase()&&(!editingProfile||p.id!==routingDraft.activeId))){$('profileError').textContent='Профиль с таким названием уже есть.';return;}
+  if(editingProfile){routeProfile().name=name;}else{
+    if(routingDraft.profiles.length>=16){$('profileError').textContent='Можно сохранить до 16 профилей.';return;}
+    const profile=makeProfile(name);routingDraft.profiles.push(profile);routingDraft.activeId=profile.id;
+  }
+  $('profileDialog').close();renderRouting();
+};
+$('routeRemoveConfirm').onclick=()=>{
+  if(locked()||!deleteRoute)return;
+  if(deleteRoute.profile){
+    if(routingDraft.profiles.length<2)return;
+    routingDraft.profiles=routingDraft.profiles.filter(p=>p.id!==deleteRoute.id);routingDraft.activeId=routingDraft.profiles[0].id;
+  }else{const p=routeProfile();p.entries=p.entries.filter(r=>r.id!==deleteRoute.id);}
+  $('routeRemoveDialog').close();renderRouting();
+};
+$('routingPreset').onclick=()=>{
+  if(locked())return;
+  const profile=routeProfile(),list=$('presetChoices');
+  list.replaceChildren();
+  $('presetHint').textContent='Приложения и сайты добавляются отдельно.';
+  const addChoice=(kind,name,values)=>{
+    const row=document.createElement('label'),box=document.createElement('input');
+    box.type='checkbox';
+    box.value=JSON.stringify(makeRule(kind,name,values));
+    const existing=profile.entries.find(e=>e.kind===kind&&e.values.join('\n').toLowerCase()===values.join('\n').toLowerCase());
+    box.disabled=!!existing;
+    box.checked=!!existing?.enabled&&existing.via==='vpn';
+    row.append(box,document.createTextNode(name+(existing?' · в правилах':'')));
+    list.append(row);
+  };
+  for(const [name,exe,domains] of presets){
+    if(exe)addChoice('process',name+' · '+exe,[exe]);
+    addChoice('service',name+' · сайты',domains.split(' '));
+  }
+  addChoice('process','Discord · обновление',['Discord/Update.exe']);
+  $('addPresets').disabled=true;
+  $('presetDialog').showModal();
+};
+$('presetChoices').onchange=()=>{$('addPresets').disabled=!$('presetChoices').querySelector('input:checked:enabled');};
+$('presetForm').onsubmit=e=>{
+  e.preventDefault();if(locked())return;
+  for(const box of $('presetChoices').querySelectorAll('input:checked:enabled'))routeAdd(JSON.parse(box.value));
+  $('presetDialog').close();renderRouting();
+};
+$('russianToggle').onclick=()=>{if(!locked()){const p=routeProfile();p.russianSites=!p.russianSites;renderRouting();$('russianToggle').focus();}};
+$('routingSearch').oninput=renderRoutingRows;
+$('routeProfile').onchange=e=>{if(!locked()){routingDraft.activeId=e.target.value;renderRouting();$('routeProfile').focus();}};
+$('addRule').onclick=()=>openRule(null);
+$('editProfile').onclick=()=>openProfile(true);
+$('deleteProfile').onclick=()=>confirmRouteDelete(true,routeProfile());
+$('addProfile').onclick=()=>openProfile(false);
+document.querySelectorAll('[data-route-mode]').forEach(b=>b.onclick=()=>{if(!locked()){routingEnabled=b.dataset.routeMode==='split';renderRouting();}});
+$('resetRoutes').onclick=resetRouting;
+$('applyRoutes').onclick=()=>{if(!locked()&&changed())send('saveRouting',{routing:routingDraft,enabled:routingEnabled});};
+$('exportRules').onclick=()=>{const profile=routeProfile();if(profile)send('exportRouting',{routing:{activeId:profile.id,profiles:[profile]}});};
+$('importRules').onclick=()=>$('rulesFile').click();
+$('rulesFile').onchange=async e=>{
+  const file=e.target.files[0];e.target.value='';if(!file||locked())return;
+  try{
+    if(file.size>maxRouteFile)throw Error('Размер файла превышает 256 КБ.');
+    const json=JSON.parse(await file.text()),profiles=json.routing?.profiles||json.profiles;
+    if(locked()||!routingDraft)return;
+    if(!Array.isArray(profiles)||!profiles.length)throw Error('В файле нет профилей маршрутизации.');
+    if(routingDraft.profiles.length+profiles.length>16)throw Error('Можно сохранить до 16 профилей.');
+    const existing=new Set(routingDraft.profiles.map(p=>p.name.toLowerCase()));
+    const converted=profiles.map(source=>{
+      const base=String(source.name||'Импортированный профиль').trim().slice(0,48)||'Импортированный профиль';
+      let name=base,i=2;while(existing.has(name.toLowerCase()))name=base+' ('+(i++)+')';
+      existing.add(name);
+      const p=makeProfile(name);p.russianSites=source.russianSites===true&&source.appsOnly!==true;
+      if(!Array.isArray(source.entries))throw Error('У профиля нет списка правил.');
+      p.entries=source.entries.map(raw=>{
+        if(!Object.hasOwn(ruleType,raw.kind)||!Array.isArray(raw.values)||!raw.values.every(v=>typeof v==='string'))throw Error('В файле есть правило неизвестного формата.');
+        const values=parseRouteValues(raw.values.join('\n'),raw.kind);
+        const item=makeRule(raw.kind,textLine(String(raw.name||values[0])),values);
+        item.enabled=raw.enabled!==false&&(source.appsOnly!==true||raw.kind==='process');item.via=raw.via==='direct'?'direct':'vpn';
+        return item;
+      });return p;
+    });
+    routingDraft.profiles.push(...converted);routingDraft.activeId=converted[0].id;renderRouting();say('Профиль загружен. Сохраните изменения.');
+  }catch(e){say(e instanceof SyntaxError?'Не удалось прочитать JSON профиля.':e.message);}
+};
+function clock(){if(!state.since){$('elapsed').textContent='—';return}const secs=Math.max(0,Math.floor(Date.now()/1000)-state.since);$('elapsed').textContent=[Math.floor(secs/3600),Math.floor(secs/60)%60,secs%60].map(n=>String(n).padStart(2,'0')).join(':')}
+// Two-letter flags provided by the bundled Noto Emoji font.
+const countryCodes = new Set((
+  'AC AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ ' +
+  'CA CC CD CF CG CH CI CK CL CM CN CO CP CQ CR CU CV CW CX CY CZ DE DG DJ DK DM DO DZ EA EC EE EG EH ER ES ET EU ' +
+  'FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU IC ID IE IL IM IN IO IQ IR IS IT ' +
+  'JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ ' +
+  'NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW ' +
+  'SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TA TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ ' +
+  'UA UG UM UN US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW'
+).split(' '));
+const regionNames = new Intl.DisplayNames(['ru'], {type:'region',fallback:'code'});
+const regionStart = 0x1f1e6;
+const countryPrefix = /^(?:\[([a-zA-Z]{2})\]|\(([a-zA-Z]{2})\)|([A-Z]{2})(?=$|[\s|:·•/–—-]))/u;
+const regionalFlagPrefix = /^(\p{Regional_Indicator}{2})\uFE0F?/u;
+const nameSeparators = /^[\s|:·•/–—-]+/u;
+
+function prefixCode(prefix) {
+  const code = (prefix[1] || prefix[2] || prefix[3]).toUpperCase();
+  return code === 'UK' ? 'GB' : code;
+}
+
+function serverDisplay(name) {
+  const text = name.trim();
+  const regionalFlag = text.match(regionalFlagPrefix);
+  const prefix = regionalFlag || text.match(countryPrefix);
+  if (!prefix) return {label:name,country:''};
+  const country = regionalFlag
+    ? Array.from(regionalFlag[1], value => String.fromCharCode(65 + value.codePointAt(0) - regionStart)).join('')
+    : prefixCode(prefix);
+  if (!countryCodes.has(country)) return {label:name,country:''};
+
+  let label = text.slice(prefix[0].length).replace(nameSeparators, '');
+  if (regionalFlag) {
+    const repeated = label.match(countryPrefix);
+    if (repeated && prefixCode(repeated) === country) {
+      label = label.slice(repeated[0].length).replace(nameSeparators, '');
+    }
+  }
+  return {label:label || regionNames.of(country), country};
+}
+
+function serverTitle(name) {
+  const {label,country} = serverDisplay(name);
+  if (!country) return [label];
+  const flag = document.createElement('span');
+  flag.className = 'server-flag';
+  flag.setAttribute('role', 'img');
+  flag.setAttribute('aria-label', regionNames.of(country));
+  flag.textContent = String.fromCodePoint(...Array.from(country, letter => regionStart + letter.charCodeAt(0) - 65));
+  return [flag, label];
+}
+
+$('ping').onclick=()=>send('ping');function fmt(v){return v<1?"<1 мс":v.toLocaleString("ru")+" мс"}function rank(s){const r=state.pings?.[s.id];return r?.samples.length?r.median:Infinity}function renderList(){$('ping').disabled=!!state.pending||!state.profiles.length;const list=$('list');list.replaceChildren();if(!state.profiles.length){const e=document.createElement('div');e.className='sheet empty';e.innerHTML='<span class="symbol">'+icon('server')+'</span><h2>Серверов пока нет</h2><p>Вставьте ссылку на подписку от провайдера.</p>';list.append(e);return}const group=document.createElement('div');group.className='sheet server-list';list.append(group);
+const query=$('findServer').value.trim().toLowerCase();const found=state.profiles.filter(s=>(s.name+' '+s.host+' '+s.transport).toLowerCase().includes(query));if($('sortServer').value==='name')found.sort((a,b)=>a.name.localeCompare(b.name));if($('sortServer').value==='ping')found.sort((a,b)=>rank(a)-rank(b));if(!found.length)group.textContent='Серверы не найдены';for(const s of found){const row=document.createElement('div');row.className='server-row'+(s.id===state.selected?' picked':'');const b=document.createElement('button');b.className='server-select';b.disabled=state.phase==='stopping'||!!state.importing;b.innerHTML='<span class="symbol">'+icon('server')+'</span><span class="card-text"><strong></strong><span class="label"></span></span>';b.querySelector('strong').replaceChildren(...serverTitle(s.name));const host=s.host.includes(':')?'['+s.host+']':s.host;b.querySelector('.label').textContent=host+':'+s.port+' · '+s.transport.toUpperCase()+' · '+(s.security==='none'?'без TLS':s.security.toUpperCase());b.onclick=()=>send('select',{id:s.id});row.append(b);const ping=document.createElement('span');const ms=state.pings?.[s.id];const replies=ms?.samples||[];ping.textContent=replies.length?fmt(ms.median):ms===undefined?(state.pending?'…':'—'):'✕';ping.title=ms?ms.ip+' · '+replies.length+'/5 ответов'+(replies.length?' · ICMP: '+replies.map(fmt).join(', '):' · Нет ответа ICMP'):ms===null?'Не удалось выполнить замер':'Пять ICMP-запросов';if(ms){const count=document.createElement('small');count.className='loss';count.textContent=replies.length+'/5';ping.append(count)}row.append(ping);
+if(s.id===state.selected){const x=document.createElement('span');x.className='chosen';x.textContent='Выбран';row.append(x)}const del=document.createElement('button');del.className='iconbtn';del.setAttribute('aria-label','Удалить '+s.name);del.innerHTML=icon('delete');del.disabled=locked();del.onclick=()=>{target=s.id;$('removeName').textContent=s.name;$('removeDialog').showModal()};row.append(del);group.append(row)}}
+window.receive=function(s){const old=state;state=s;
+paintAppearance(s.appearance || defaultAppearance);
+$('version').textContent=s.version?'v'+s.version:'';
+$('aboutVersion').textContent=s.version?'v'+s.version:'—';
+if((s.action==='importError'||s.action==='error')&&$('importDialog').open){$('importBtn').disabled=false;$('formError').textContent=s.notice}else if(s.notice)say(s.notice);
+if(s.action==='imported'){$('importDialog').close();showPage('servers')}
+if(s.action==='importError'&&!$('importDialog').open)$('refreshSubscriptions').disabled=false;
+if(s.action==='removed'){$('removeDialog').close();say('Сервер удалён')}
+if(s.action==='routing')say('Правила сохранены');
+if(s.action==='routingExported')say('Профиль экспортирован');
+if(s.action==='selected')say('Активный сервер изменён');
+const p=s.activeServer||s.profiles.find(p=>p.id===s.selected),unverified=s.phase==='unverified',on=s.phase==='online',starting=s.phase==='starting',stopping=s.phase==='stopping',err=s.phase==='error';
+$('hero').className='panel '+(on?'online':starting||stopping?'busy':'');
+$('badge').textContent=unverified?'Нет подтверждения':on?'Онлайн':starting||stopping?'В процессе':err?'Ошибка':'Офлайн';
+$('heroTitle').textContent=unverified?'Проверяем связь':on?'Соединение запущено':starting?'Подключаемся':stopping?'Отключаемся':err?'Сбой подключения':'Нет подключения';
+const subtitle = $('subtitle');
+if (s.detail) subtitle.textContent = s.detail;
+else if (on && s.mode === 'tun') {
+  const lead = s.rules?.enabled ? 'Выбранный трафик направлен через ' : 'Трафик Windows направлен через ';
+  subtitle.replaceChildren(lead, ...serverTitle(p?.name || 'VPN'), '.');
+} else if (on) subtitle.textContent = 'Прокси доступен по адресу 127.0.0.1:' + s.port + '.';
+else if (p) subtitle.replaceChildren('Для подключения выбран ', ...serverTitle(p.name), '.');
+else subtitle.textContent = 'Добавьте подписку своего провайдера.';
+$('primaryText').textContent=on||unverified?'Отключиться':starting?'Отменить':stopping?'Отключаемся…':p?'Подключиться':'Добавить подписку';
+$('primaryIcon').setAttribute('href',p?'#power':'#plus');$('primary').disabled=stopping||(!locked()&&s.importing);
+$('activeName').replaceChildren(...serverTitle(p?.name || 'Не выбран'));$('modeName').textContent=s.mode==='proxy'?'Локальный прокси':s.rules?.enabled?'Приложения и сайты':'Весь ПК';$('modeHelp').textContent=s.mode==='proxy'?'HTTP / SOCKS5 · 127.0.0.1:'+s.port:state.admin===false?'При запуске TUN Windows запросит разрешение.':'Системный туннель Windows';for(const b of document.querySelectorAll('[data-transport]')){b.disabled=locked();b.title=b.dataset.transport==='proxy'&&s.rules?.enabled?'В прокси работают только правила сайтов':'';b.classList.toggle('active',b.dataset.transport===s.mode)}for(const [i,id] of ['down','up'].entries())$(id).textContent=on&&s.rate?s.rate[i].toLocaleString('ru',{maximumFractionDigits:2}):'—';const offline=['idle','error'].includes(s.phase);
+$('ipLabel').textContent=on&&s.mode==='proxy'?'IP через прокси':'Ваш внешний IP';
+$('ipValue').textContent=s.ip||(s.ipPending?'Определяем…':'—');
+$('ipState').textContent=on?(s.mode==='proxy'?'Прокси активен':s.rules?.enabled?'Включён выборочный VPN':'Туннель запущен'):offline?'VPN отключён':'Соединение проверяется';
+$('ipState').classList.toggle('protected',on);
+$('ipState').classList.toggle('exposed',offline);
+$('checkIp').disabled=(!on&&!offline)||s.ipPending;
+$('serverCard').disabled=stopping||!!s.importing;
+$('chooseServer').disabled=stopping||!!s.importing;
+$('traySetting').setAttribute('aria-checked',String(s.tray!==false));
+$('exitApp').disabled=!!s.updateBusy;
+$('importResult').hidden=!s.importReport;
+$('importResult').textContent=s.importReport||'';
+$('refreshSubscriptions').disabled=!!s.importing;
+$('refreshSubscriptions').setAttribute('aria-busy',String(!!s.importing));
+$('refreshSubscriptionsLabel').textContent=s.importing?'Обновляем…':'Обновить подписку';
+if(s.action==='importing')$('formError').textContent='Загружаем подписку…';
+$('primary').title=$('primaryText').textContent;
+$('latency').textContent=s.ms!=null?s.ms+' мс':'—';clock();renderList();$('add').disabled=locked()||s.importing;
+if(!routingDraft||s.action==='init'||s.action==='routing'||s.action==='transport')resetRouting();
+else if(old.phase!==s.phase||old.admin!==s.admin){routingLockStatus();renderRoutingRows();}
+if(s.action==='apps')renderAppPicks();
+
+$('test').disabled=s.testing||locked()||!s.profiles.length;
+$('test').textContent=s.testing?'Проверяем…':'Проверить';
+$('diag').textContent=s.testing?'Проверяем конфигурацию…':s.diagnostic===true?'Конфигурация принята ядром.':s.diagnostic===false?'Ядро не приняло настройки.':'Проверить настройки выбранного сервера в sing-box.';
+if(s.action==='init'&&!s.profiles.length&&!$('importDialog').open)openImport();
+};
+document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>showPage(b.dataset.page));document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.close).close());
+$('importDialog').addEventListener('close',()=>{$('key').value='';$('formError').textContent=''});
+$('add').onclick=()=>openImport();$('primary').onclick=()=>{
+  if(locked())return send('disconnect');
+  if(changed()){showPage('settings');say('Сохраните или отмените изменения правил перед подключением.');return;}
+  if(state.profiles.length)send('connect');else openImport();
+};
+$('serverCard').onclick=()=>{
+  if(!state.profiles.length){openImport();return}
+  $('quickServer').replaceChildren(...state.profiles.map(p=>new Option(p.name+' · '+p.transport.toUpperCase(),p.id,false,p.id===state.selected)));
+  $('quickHint').textContent=locked()?'Plus переподключится к выбранному серверу. Возможен короткий разрыв связи.':'Сервер будет использован при следующем подключении.';
+  $('quickServerDialog').showModal();
+};
+$('chooseServer').onclick=()=>{const id=$('quickServer').value;$('quickServerDialog').close();if(id)send('select',{id});};
+$('allServers').onclick=()=>{$('quickServerDialog').close();showPage('servers');};
+$('traySetting').onclick=()=>send('traySetting',{enabled:state.tray===false});
+$('exitApp').onclick=()=>send('exit');
+$('modeCard').onclick=()=>showPage('settings');
+$('importForm').onsubmit=e=>{
+  e.preventDefault();
+  const link=$('key').value.trim();
+  $('importBtn').disabled=true;
+  send('import',{link});
+};
+$('removeConfirm').onclick=()=>send('remove',{id:target});
+$('test').onclick=()=>send('test');setInterval(clock,1000);
+$('checkIp').onclick=()=>send('checkIp');$('findServer').oninput=renderList;$('sortServer').onchange=renderList;document.querySelectorAll('[data-transport]').forEach(b=>b.onclick=()=>send('transport',{mode:b.dataset.transport}));send('init');
+</script>
+<script>
+(() => {
+  const canvas = document.getElementById('backgroundParticles');
+  const context = canvas.getContext('2d');
+  if (!context) return;
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const dots = Array.from({length: 92}, () => ({
+    x: Math.random(), y: Math.random(),
+    radius: .4 + Math.random() * 1.2,
+    phase: Math.random() * Math.PI * 2,
+    speed: .000028 + Math.random() * .00005
+  }));
+  let width, height, scale;
+  let animation = 0;
+  let previousTime;
+  let elapsed = 0;
+
+  function paint() {
+    context.setTransform(scale, 0, 0, scale, 0, 0);
+    context.clearRect(0, 0, width, height);
+    for (const dot of dots) {
+      const x = (dot.x + Math.sin(elapsed * .0002 + dot.phase) * .004) * width;
+      const y = ((dot.y - elapsed * dot.speed) % 1 + 1) % 1 * height;
+      const glow = .5 + .5 * Math.sin(elapsed * .0012 + dot.phase);
+      context.fillStyle = 'rgba(237,237,247,' + (.07 + .26 * glow) + ')';
+      context.beginPath();
+      context.arc(x, y, dot.radius, 0, Math.PI * 2);
+      context.fill();
+    }
+  }
+
+  function resize() {
+    scale = Math.min(devicePixelRatio || 1, 1.5);
+    width = canvas.clientWidth;
+    height = canvas.clientHeight;
+    canvas.width = Math.round(width * scale);
+    canvas.height = Math.round(height * scale);
+    paint();
+  }
+
+  function tick(time) {
+    if (previousTime === undefined || time - previousTime >= 32) {
+      elapsed += previousTime === undefined ? 0 : Math.min(time - previousTime, 80);
+      previousTime = time;
+      paint();
+    }
+    animation = requestAnimationFrame(tick);
+  }
+
+  function syncMotion() {
+    cancelAnimationFrame(animation);
+    previousTime = undefined;
+    if (!document.hidden && !reducedMotion.matches) animation = requestAnimationFrame(tick);
+  }
+
+  window.addEventListener('resize', resize);
+  document.addEventListener('visibilitychange', syncMotion);
+  reducedMotion.addEventListener('change', syncMotion);
+  resize();
+  syncMotion();
+})();
+</script>
+</body></html>

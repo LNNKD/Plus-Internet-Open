@@ -1,0 +1,281 @@
+using System;
+using System.IO;
+using System.Net;
+using System.Net.Http;
+using System.Net.NetworkInformation;
+using System.Linq;
+using System.Reflection;
+using System.Diagnostics;
+using System.Drawing;
+using System.Windows.Forms;
+using System.Threading.Tasks;
+using System.Security.Principal;
+using System.Collections.Generic;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+using Map=System.Collections.Generic.Dictionary<string,object>;
+
+class App:Form {
+    const string LocalSite="https://plus.localhost/";
+    internal readonly WebView2 view=new WebView2();
+    Settings c;
+    NotifyIcon tray;
+    Process core;
+    bool exit,importing,pending,testing,starting,ipPending,auto;
+    bool? diagnostic;
+    long? since;
+    string ip,report;
+    int generation;
+    Map pings=new Map();
+    string[] apps;
+    Timer timer=new Timer{Interval=1000};
+    NetworkInterface adapter;
+    long rx,tx;
+    double[] rate;
+    static bool Admin {get{return new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);}}
+    Node Selected {get{
+        var f=c.Feeds.ElementAtOrDefault(c.FeedIndex);
+        return f==null?null:f.Nodes.ElementAtOrDefault(c.ServerIndex);
+    }}
+    static string Id(int i,int j){return i+"-"+j;}
+    public App(Settings settings,bool connect,bool test=false){
+        c=settings;auto=connect;Text="PlusVPN";ClientSize=new Size(960,708);MinimumSize=new Size(800,630);
+        StartPosition=FormStartPosition.CenterScreen;
+        Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        BackColor=Color.FromArgb(10,10,10);
+        view.Dock=DockStyle.Fill;view.DefaultBackgroundColor=BackColor;Controls.Add(view);
+        if(!test){
+            var menu=new ContextMenuStrip();
+            tray=new NotifyIcon{Icon=Icon,Text="PlusVPN · локальный профиль",ContextMenuStrip=menu,Visible=true};
+            tray.DoubleClick+=(s,e)=>Restore();
+            menu.Items.Add("Открыть",null,(s,e)=>Restore());
+            menu.Items.Add("Отключить",null,(s,e)=>{Disconnect();Post();});
+            menu.Items.Add("Выход",null,(s,e)=>Quit());
+        }
+        FormClosing+=(s,e)=>{
+            if(c.Minimize&&!exit&&!test&&e.CloseReason==CloseReason.UserClosing){e.Cancel=true;Hide();return;}
+            timer.Stop();Disconnect();if(tray!=null)tray.Dispose();
+        };
+        timer.Tick+=(s,e)=>Tick();
+        Shown+=async(s,e)=>{
+            try{await Init(test);}
+            catch(Exception err){
+                if(test){Console.WriteLine(err);Environment.Exit(1);}
+                MessageBox.Show("Не удалось открыть интерфейс. Проверьте WebView2 Runtime и распакуйте весь архив.","PlusVPN");Quit();
+            }
+        };
+    }
+    void Restore(){Show();WindowState=FormWindowState.Normal;Activate();}
+    void Quit(){exit=true;Close();}
+    async Task Init(bool test){
+        var folder=test?Path.GetFullPath("build/WebViewTest"):Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"PlusInternetOpen","View");
+        var env=await CoreWebView2Environment.CreateAsync(null,folder);
+        await view.EnsureCoreWebView2Async(env);var web=view.CoreWebView2;
+        web.Settings.AreDevToolsEnabled=false;web.Settings.AreDefaultContextMenusEnabled=false;
+        web.Settings.AreBrowserAcceleratorKeysEnabled=false;web.Settings.IsPasswordAutosaveEnabled=false;
+        web.Settings.IsGeneralAutofillEnabled=false;web.Settings.IsStatusBarEnabled=false;
+        web.Settings.AreHostObjectsAllowed=false;
+        web.NewWindowRequested+=(s,e)=>e.Handled=true;
+        web.NavigationStarting+=(s,e)=>e.Cancel=e.Uri!=LocalSite;
+        web.PermissionRequested+=(s,e)=>e.State=CoreWebView2PermissionState.Deny;
+        web.AddWebResourceRequestedFilter("*",CoreWebView2WebResourceContext.All);
+        web.WebResourceRequested+=(s,e)=>{
+            var uri=new Uri(e.Request.Uri);
+            var path=uri.AbsolutePath;
+            string name=path=="/"?"index.html":Path.GetFileName(path);
+            string mime=name=="index.html"?"text/html; charset=utf-8":name=="ping.png"?"image/png":name.EndsWith(".ttf")?"font/ttf":name.EndsWith(".woff2")?"font/woff2":null;
+            var stream=mime!=null&&uri.Host=="plus.localhost"?Assembly.GetExecutingAssembly().GetManifestResourceStream(name):null;
+            e.Response=stream==null?env.CreateWebResourceResponse(null,404,"Not Found",""):env.CreateWebResourceResponse(stream,200,"OK","Content-Type: "+mime+"\r\nCache-Control: no-store");
+        };
+        web.WebMessageReceived+=async(s,e)=>{
+            if(e.Source!=LocalSite)return;
+            try{var msg=Settings.Json().Deserialize<Map>(e.WebMessageAsJson);await Dispatch(msg);}
+            catch{Post("error","Не удалось выполнить действие. Проверьте настройки и доступ к файлам.");}
+        };
+        web.Navigate(LocalSite);
+    }
+    void Send(object msg){
+        if(!IsDisposed&&view.CoreWebView2!=null)view.CoreWebView2.PostWebMessageAsJson(Settings.Json().Serialize(msg));
+    }
+    void Post(string action="",string notice=""){
+        if(IsDisposed)return;
+        var profiles=c.Feeds.SelectMany((f,i)=>f.Nodes.Select((n,j)=>new{
+            id=Id(i,j),name=n.Name,host=n.Host,port=n.Port,transport=n.Type,
+            security=n.Outbound.ContainsKey("tls")?(((Map)n.Outbound["tls"]).ContainsKey("reality")?"reality":"tls"):"none"
+        })).ToArray();
+        Send(new{action,notice,version="1.0.1",profiles,selected=Id(c.FeedIndex,c.ServerIndex),appearance=c.Appearance,
+            rules=new{enabled=c.Split},routing=c.Routing,admin=Admin,tray=c.Minimize,mode=c.Tun?"tun":"proxy",port=c.Port,
+            phase=starting?"starting":core!=null?"online":"idle",since,rate,ip,ipPending,pings,pending,apps,testing,diagnostic,
+            importing,hasSubscription=c.Feeds.Any(f=>f.Url!=null),importReport=report});
+    }
+    void Tick(){
+        if(core==null)return;
+        if(core.HasExited){Disconnect();Post("error","Ядро остановилось. Проверьте сервер и настройки сети.");return;}
+        if(!c.Tun)return;
+        try{
+            if(adapter==null)adapter=NetworkInterface.GetAllNetworkInterfaces().FirstOrDefault(n=>n.Name=="PlusOpen");
+            if(adapter==null)return;
+            var stats=adapter.GetIPStatistics();
+            if(rx+tx>0){
+                rate=new[]{Math.Max(0,stats.BytesReceived-rx)*8e-6,Math.Max(0,stats.BytesSent-tx)*8e-6};
+                Send(new{action="stats",rate});
+            }
+            rx=stats.BytesReceived;tx=stats.BytesSent;
+        }catch{adapter=null;}
+    }
+    void Disconnect(){
+        generation++;starting=false;ip=null;ipPending=false;since=null;timer.Stop();rx=tx=0;rate=null;adapter=null;
+        var p=core;core=null;Engine.Stop(p);
+    }
+    async Task Connect(){
+        if(starting||core!=null||importing||Selected==null)return;
+        if(c.Tun&&!Admin){
+            c.Save();
+            try{Process.Start(new ProcessStartInfo(Application.ExecutablePath,"--connect"){UseShellExecute=true,Verb="runas"});Quit();}
+            catch{Post("error","Для TUN нужны права администратора. Можно выбрать локальный прокси.");}
+            return;
+        }
+        int ticket=++generation;starting=true;ip=null;ipPending=false;Post();
+        try{
+            string config=Engine.Config(c,Selected);
+            await Task.Run(()=>{Engine.CheckFiles();Engine.Validate(config,l=>{});});
+            if(ticket!=generation)return;
+            core=Engine.Start("run",config,l=>{});
+            await Task.Delay(1300);
+            if(ticket!=generation)return;
+            if(core.HasExited)throw new IOException();
+            starting=false;since=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();timer.Start();Post();
+        }catch(Exception e){
+            if(ticket!=generation)return;
+            Disconnect();
+            Post("error",e is FormatException?"Ядро не приняло настройки сервера. Проверьте транспорт и правила.":
+                e is InvalidOperationException?"Проверьте правила VPN. Для процессов нужен TUN.":
+                "Не удалось запустить ядро. Проверьте файлы, порт и другие активные VPN.");
+        }
+    }
+    async Task ReadFeeds(string link){
+        importing=true;report=null;Post("importing");
+        try{
+            int ok=0,bad=0,skipped=0,total=0;
+            var urls=link==null?c.Feeds.Where(f=>f.Url!=null).Select(f=>f.Url).ToArray():new[]{link};
+            foreach(var value in urls){
+                Feed f;
+                try{f=await Import.Load(value);}catch{bad++;continue;}
+                var prev=Selected;
+                int index=f.Url==null?-1:c.Feeds.FindIndex(x=>x.Url==f.Url);
+                if(index<0){c.Feeds.Add(f);c.FeedIndex=c.Feeds.Count-1;c.ServerIndex=0;}
+                else{
+                    c.Feeds[index]=f;
+                    if(c.FeedIndex==index)c.ServerIndex=Math.Max(0,f.Nodes.FindIndex(n=>prev!=null&&prev.Name==n.Name&&prev.Type==n.Type));
+                }
+                ok++;total+=f.Nodes.Count;skipped+=f.Skipped;
+            }
+            importing=false;
+            if(ok==0){Post("importError","Не удалось загрузить серверы. Проверьте HTTPS-ссылку, срок действия и формат подписки.");return;}
+            c.Save();pings.Clear();diagnostic=null;
+            report="Загружено серверов — "+total+"."+(skipped>0?" Пропущено записей — "+skipped+".":"")+(bad>0?" Не удалось обновить подписок — "+bad+".":"");
+            Post("imported");
+        }finally{importing=false;}
+    }
+    async Task CheckIp(){
+        if(ipPending)return;
+        int ticket=generation;ipPending=true;Post();
+        try{
+            using(var h=new HttpClientHandler{UseProxy=core!=null&&!c.Tun,Proxy=new WebProxy("127.0.0.1",c.Port),AllowAutoRedirect=false})
+            using(var client=new HttpClient(h){Timeout=TimeSpan.FromSeconds(9)}){
+                var value=(await client.GetStringAsync("https://api.ipify.org")).Trim();
+                if(ticket==generation)ip=IPAddress.Parse(value).ToString();
+            }
+        }catch{if(ticket==generation)ip="Недоступен";}
+        if(ticket==generation){ipPending=false;Post();}
+    }
+    async Task Measure(){
+        if(pending)return;
+        pending=true;pings.Clear();Post();
+        var list=c.Feeds.SelectMany((f,i)=>f.Nodes.Select((n,j)=>new{id=Id(i,j),host=n.Host})).Take(100).ToArray();
+        try{
+            using(var gate=new System.Threading.SemaphoreSlim(10)){
+                await Task.WhenAll(list.Select(async n=>{
+                    await gate.WaitAsync();
+                    try{
+                        using(var ping=new Ping()){
+                            var times=new List<long>();string address=n.host;
+                            for(int i=0;i<5;i++){
+                                var reply=await ping.SendPingAsync(n.host,1100);
+                                if(reply.Status==IPStatus.Success){address=reply.Address.ToString();times.Add(reply.RoundtripTime);}
+                            }
+                            times.Sort();pings[n.id]=new{ip=address,samples=times,median=times.Count==0?0:times[times.Count/2]};
+                        }
+                    }catch{pings[n.id]=null;}finally{gate.Release();}
+                }));
+            }
+        }finally{pending=false;Post();}
+    }
+    async Task Dispatch(Map m){
+        string cmd=Import.S(m,"cmd");
+        switch(cmd){
+            case "init":Post("init");if(auto){auto=false;await Connect();}return;
+            case "exit":Quit();return;
+            case "disconnect":Disconnect();Post();return;
+            case "connect":await Connect();return;
+            case "checkIp":await CheckIp();return;
+            case "ping":await Measure();return;
+            case "setAppearance":c.Appearance=(Map)m["appearance"];c.Save();Post();return;
+            case "traySetting":c.Minimize=(bool)m["enabled"];c.Save();Post();return;
+            case "listApps":
+                var names=new List<string>();
+                foreach(var proc in Process.GetProcesses())using(proc){try{if(proc.Id>4)names.Add(proc.ProcessName+".exe");}catch{}}
+                apps=names.Distinct().OrderBy(x=>x).ToArray();Post("apps");return;
+            case "exportRouting":
+                using(var dialog=new SaveFileDialog{FileName="Plus-Routing.json",Filter="Профиль (*.json)|*.json",DefaultExt="json"}){
+                    if(dialog.ShowDialog(this)==DialogResult.OK){File.WriteAllText(dialog.FileName,Settings.Json().Serialize(m["routing"]));Post("routingExported");}
+                }return;
+        }
+        if(starting||importing||testing){Post("error","Дождитесь окончания операции.");return;}
+        if(core!=null&&cmd!="select"){Post("error","Сначала отключите соединение.");return;}
+        if(pending&&(cmd=="remove"||cmd=="import"||cmd=="refreshSubscriptions")){Post("error","Идёт проверка задержки.");return;}
+        switch(cmd){
+            case "import":await ReadFeeds(Import.S(m,"link"));return;
+            case "refreshSubscriptions":await ReadFeeds(null);return;
+            case "transport":c.Tun=Import.S(m,"mode")=="tun";diagnostic=null;c.Save();Post("transport");return;
+            case "test":
+                if(Selected==null)return;
+                testing=true;Post();
+                try{string json=Engine.Config(c,Selected);await Task.Run(()=>{Engine.CheckFiles();Engine.Validate(json,l=>{});});diagnostic=true;}
+                catch{diagnostic=false;}finally{testing=false;Post();}return;
+            case "select":case "remove":{
+                var id=Import.S(m,"id").Split('-');int i=int.Parse(id[0]),j=int.Parse(id[1]);
+                var n=c.Feeds[i].Nodes[j];diagnostic=null;
+                if(cmd=="select"){
+                    bool restart=core!=null;
+                    if(restart)Disconnect();
+                    c.FeedIndex=i;c.ServerIndex=j;c.Save();Post("selected");if(restart)await Connect();
+                }else{
+                    var selected=Selected;c.Feeds[i].Nodes.Remove(n);if(c.Feeds[i].Nodes.Count==0)c.Feeds.RemoveAt(i);
+                    c.FeedIndex=Math.Max(0,c.Feeds.FindIndex(f=>f.Nodes.Contains(selected)));
+                    c.ServerIndex=c.Feeds.Count==0?0:Math.Max(0,c.Feeds[c.FeedIndex].Nodes.IndexOf(selected));
+                    report=null;pings.Clear();c.Save();Post("removed");
+                }return;
+            }
+            case "saveRouting":{
+                var routing=Settings.Json().ConvertToType<Presets>(m["routing"]);
+                var p=routing.profiles.Single(x=>x.id==routing.activeId);
+                if(routing.profiles.Length>16||routing.profiles.Any(x=>x.entries.Length>1500))throw new FormatException();
+                c.Split=(bool)m["enabled"];c.Routing=routing;c.RussianVpn=p.russianSites;diagnostic=null;
+                c.Save();Post("routing");return;
+            }
+        }
+    }
+    [STAThread] static void Main(string[] args){
+        Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
+        ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
+        try{
+            using(var mutex=new System.Threading.Mutex(false,@"Local\PlusInternetOpen-"+WindowsIdentity.GetCurrent().User.Value)){
+                bool acquired=false;
+                try{acquired=mutex.WaitOne(args.Contains("--connect")?7000:0);}catch(System.Threading.AbandonedMutexException){acquired=true;}
+                if(!acquired){MessageBox.Show("PlusVPN уже запущен. Откройте его рядом с часами.");return;}
+                try{Application.Run(new App(Settings.Load(),args.Contains("--connect")));}finally{mutex.ReleaseMutex();}
+            }
+        }catch{MessageBox.Show("Не удалось открыть приложение. Распакуйте все файлы архива и проверьте доступ к локальному профилю Windows.","PlusVPN");}
+    }
+}
