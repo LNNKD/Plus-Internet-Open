@@ -5,6 +5,8 @@ using System.Globalization;
 using System.Linq;
 using System.IO;
 using System.Net;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
@@ -124,11 +126,31 @@ public class Engine:Import {
     };
     const string MusicCdn=@"^cloudcdn-[a-z0-9-]+\.cdn\.yandex\.net$";
     static string[] Values(string s){return s.Split(new[]{'\n','\r',','},StringSplitOptions.RemoveEmptyEntries);}
-    public static string Config(Settings c,Node n,Map metrics=null){
+    // The TUN has an IPv6 gateway even on IPv4-only Wi-Fi. Only count real uplinks.
+    internal static bool HasIPv6Uplink(){
+        try{
+            foreach(var nic in NetworkInterface.GetAllNetworkInterfaces()){
+                if(nic.OperationalStatus!=OperationalStatus.Up||nic.NetworkInterfaceType==NetworkInterfaceType.Loopback||
+                    nic.NetworkInterfaceType==NetworkInterfaceType.Tunnel||nic.Name=="PlusOpen")continue;
+                var ip=nic.GetIPProperties();
+                if(ip.GatewayAddresses.Any(g=>g.Address.AddressFamily==AddressFamily.InterNetworkV6)&&
+                    ip.UnicastAddresses.Any(a=>a.Address.AddressFamily==AddressFamily.InterNetworkV6&&
+                        (a.Address.GetAddressBytes()[0]&0xe0)==0x20))return true;
+            }
+            return false;
+        }catch(NetworkInformationException){return true;}
+    }
+    public static string Config(Settings c,Node n,Map metrics=null,bool? ipv6Uplink=null){
         var routes=new List<Map>{M("action","sniff","timeout","300ms"),M("protocol","dns","action","hijack-dns"),M("ip_is_private",true,"outbound","direct")};
         var dns=new List<Map>();
         // Explicit per-profile exception takes precedence over broad app and region rules.
         if(c.Routing.profiles.First(p=>p.id==c.Routing.activeId).musicDirect){
+            // Chromium can use AAAA and HTTPS hints even with prefer_ipv4. The app also
+            // contacts shared authentication and static hosts over its direct process rule.
+            if(c.Tun&&!(ipv6Uplink??HasIPv6Uplink())){
+                dns.Add(M("domain_suffix",new[]{"yandex.ru","yandex.net","yandex.com","yandex.kz","yandex.by","ya.ru","yastatic.net"},
+                    "query_type",new[]{"AAAA","HTTPS","SVCB"},"action","predefined","rcode","NOERROR"));
+            }
             AddRules(routes,dns,Music,"direct",c.Tun);
             routes.Add(M("domain_regex",new[]{MusicCdn},"outbound","direct"));
             dns.Add(M("domain_regex",new[]{MusicCdn},"server","local"));

@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using System.Net.Sockets;
 using System.Threading;
 using System.Linq;
+using Map=System.Collections.Generic.Dictionary<string,object>;
 
 using System.Windows.Forms;
 class Tests {
@@ -16,7 +17,7 @@ class Tests {
         if(!args.Contains("--ui"))Console.InputEncoding=new UTF8Encoding(true);
         if(args.Contains("--live")){
             ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
-            var last=Updates.Latest(new Version(1,1,2,0));
+            var last=Updates.Latest(new Version(1,1,3,0));
             Assert(last!=null&&last.Version==Updates.Current);
             Updates.Verify(Path.GetFullPath("build/PlusInternet.exe"),last);
             var file=Updates.Download(last,Path.GetFullPath("build"));
@@ -117,15 +118,23 @@ class Tests {
     static void CheckMusic(Node node){
         foreach(var split in new[]{true,false})foreach(var tun in new[]{true,false}){
             var s=Settings.Fresh();s.Split=split;s.Tun=tun;s.RussianVpn=true;s.CustomVpn="yandex.net";
-            Assert(!Engine.Config(s,node).Contains("cloudcdn-"));
+            Assert(!Engine.Config(s,node,null,false).Contains("predefined")&&!Engine.Config(s,node).Contains("cloudcdn-"));
             s.Routing.profiles[0].musicDirect=true;
-            var json=Engine.Config(s,node);
+            var json=Engine.Config(s,node,null,true);
+            Assert(!json.Contains("predefined"));
             Engine.Validate(json,Console.WriteLine);
+            var v4=Engine.Config(s,node,null,false);
+            Assert(v4.Contains("predefined")==tun);
+            if(tun){
+                Assert(v4.IndexOf("AAAA",StringComparison.Ordinal)<v4.IndexOf("music.yandex.net",StringComparison.Ordinal));
+                Engine.Validate(v4,Console.WriteLine);
+                if(split)CheckMusicDns(v4);
+            }
             foreach(string section in new[]{"route","dns"}){
-                var root=(System.Collections.Generic.Dictionary<string,object>)Settings.Json().DeserializeObject(json);
-                var rules=(object[])((System.Collections.Generic.Dictionary<string,object>)root[section])["rules"];
+                var root=(Map)Settings.Json().DeserializeObject(json);
+                var rules=(object[])((Map)root[section])["rules"];
                 string target=section=="dns"?"server":"outbound";
-                var relevant=rules.Cast<System.Collections.Generic.Dictionary<string,object>>()
+                var relevant=rules.Cast<Map>()
                     .Where(r=>r.ContainsKey("domain_suffix")||r.ContainsKey("domain_regex")).ToArray();
                 var domains=(object[])relevant[0]["domain_suffix"];
                 Assert(domains.Contains("music.yandex.net")&&domains.Contains("strm.yandex.net"));
@@ -136,6 +145,44 @@ class Tests {
             Assert(json.Contains("Яндекс Музыка.exe")==tun);
         }
         Console.WriteLine("Music routing and DNS precedence OK");
+    }
+    static void CheckMusicDns(string config){
+        // Exercise the real first DNS rule without bringing up a second TUN or contacting a resolver.
+        var root=(Map)Settings.Json().DeserializeObject(config);
+        var dns=(Map)root["dns"];
+        var filter=((object[])dns["rules"])[0];
+        dns["rules"]=new object[]{filter,
+            Import.M("query_type",new[]{"A"},"action","predefined","answer",new[]{"api.music.yandex.net. 30 IN A 192.0.2.1"}),
+            Import.M("action","predefined","answer",new[]{"test.example. 30 IN AAAA 2001:db8::1"})};
+        int port;
+        using(var free=new UdpClient(new IPEndPoint(IPAddress.Loopback,0)))port=((IPEndPoint)free.Client.LocalEndPoint).Port;
+        root["inbounds"]=new[]{Import.M("type","direct","listen","127.0.0.1","listen_port",port,"network","udp")};
+        ((Map)root["route"])["rules"]=new[]{Import.M("network","udp","action","hijack-dns")};
+        var process=Engine.Start("run",Settings.Json().Serialize(root),Console.WriteLine);
+        try{
+            using(var socket=new UdpClient()){
+                socket.Connect(IPAddress.Loopback,port);socket.Client.ReceiveTimeout=350;
+                byte[] types={28,65,64,1,28};
+                for(int query=0;query<types.Length;query++){
+                    byte type=types[query];
+                    bool control=query==types.Length-1;
+                    string name=control?"test.example":"api.music.yandex.net";
+                    byte[] data=new byte[]{0x12,type,1,0,0,1,0,0,0,0,0,0}
+                        .Concat(name.Split('.').SelectMany(label=>new[]{(byte)label.Length}.Concat(Encoding.ASCII.GetBytes(label))))
+                        .Concat(new byte[]{0,0,type,0,1}).ToArray();
+                    byte[] answer=null;
+                    for(int i=0;i<10&&answer==null;i++){
+                        if(process.HasExited)throw new IOException();
+                        socket.Send(data,data.Length);
+                        var peer=new IPEndPoint(IPAddress.Loopback,port);
+                        try{answer=socket.Receive(ref peer);}catch(SocketException){Thread.Sleep(60);}
+                    }
+                    Assert(answer!=null&&answer.Length>=12&&answer[1]==type&&(answer[3]&15)==0);
+                    Assert(answer[7]==(control||type==1?1:0));
+                }
+            }
+        }finally{Engine.Stop(process);}
+        Console.WriteLine("Loopback DNS: Music A preserved, AAAA/HTTPS/SVCB empty, unrelated AAAA preserved");
     }
     static void CheckAgents(string link){
         var settings=Settings.Fresh();const string url="https://sub.example.com/a";int count=0;
