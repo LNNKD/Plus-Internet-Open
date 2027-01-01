@@ -19,7 +19,7 @@ public class Rule {
     public string[] values;
     public bool enabled;
 }
-public class Profile {public string id,name; public bool russianSites; public Rule[] entries;}
+public class Profile {public string id,name; public bool russianSites,musicDirect; public Rule[] entries;}
 public class Presets {public string activeId; public Profile[] profiles;}
 public class Direct {public Direct[] rules;public string[] domain_suffix;}
 public class Settings {
@@ -117,10 +117,22 @@ public class Engine:Import {
         if(tun&&processes.Count>0)routes.Add(M("process_name",processes,"outbound",tag));
         if(tun&&paths.Count>0)routes.Add(M("process_path_regex",paths,"outbound",tag));
     }
+    static readonly string[] Music={
+        "Яндекс Музыка.exe","Яндекс.Музыка.exe","Yandex Music.exe","YandexMusic.exe",
+        "music.yandex.net","music.yandex.ru","music.yandex.com","music.yandex.by","music.yandex.kz",
+        "strm.yandex.net","strm.yandex.ru"
+    };
+    const string MusicCdn=@"^cloudcdn-[a-z0-9-]+\.cdn\.yandex\.net$";
     static string[] Values(string s){return s.Split(new[]{'\n','\r',','},StringSplitOptions.RemoveEmptyEntries);}
     public static string Config(Settings c,Node n,Map metrics=null){
         var routes=new List<Map>{M("action","sniff","timeout","300ms"),M("protocol","dns","action","hijack-dns"),M("ip_is_private",true,"outbound","direct")};
         var dns=new List<Map>();
+        // Explicit per-profile exception takes precedence over broad app and region rules.
+        if(c.Routing.profiles.First(p=>p.id==c.Routing.activeId).musicDirect){
+            AddRules(routes,dns,Music,"direct",c.Tun);
+            routes.Add(M("domain_regex",new[]{MusicCdn},"outbound","direct"));
+            dns.Add(M("domain_regex",new[]{MusicCdn},"server","local"));
+        }
         AddRules(routes,dns,Values(c.CustomDirect),"direct",c.Tun);
         AddRules(routes,dns,Values(c.CustomVpn),"vpn",c.Tun);
         if(c.Split)foreach(var tag in new[]{"direct","vpn"})

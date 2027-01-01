@@ -25,6 +25,8 @@ public class Feed {
     public List<Node> Nodes {get;set;}
     public DateTime Updated {get;set;}
     public int Skipped {get;set;}
+    public string UserAgent {get;set;}
+    public bool PreferCore {get;set;}
     public bool SendHwid {get;set;}
     public string Alias {get;set;}
     public string ProviderTitle {get;set;}
@@ -230,20 +232,30 @@ public class Import {
         if(f.Nodes.Count==0||f.Nodes.Count>3000)throw new FormatException();
         f.Name=f.Nodes.Count==1?f.Nodes[0].Name:"Локальный список";return f;
     }
-    public static async Task<Feed> Load(string value,Settings settings,bool sendHwid,HttpMessageHandler transport=null){
+    public static async Task<Feed> Load(string value,Settings settings,bool sendHwid,HttpMessageHandler transport=null,string agent=null,bool preferCore=false){
         string s=value.Trim();
         if(s.Contains("\n")||!s.StartsWith("https://",StringComparison.OrdinalIgnoreCase))return await Task.Run(()=>Parse(s));
         var original=new Uri(s);var url=original;
         if(original.Scheme!="https"||original.UserInfo!="")throw new FormatException();
         using(var client=new HttpClient(transport??new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false,AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate}))
         using(var cts=new CancellationTokenSource(TimeSpan.FromSeconds(25))){
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("PlusInternetOpen/"+Updates.Label+" (Windows; x64)");
+            string standard="PlusInternetOpen/"+Updates.Label+" (Windows; x64)";
+            string core="sing-box/1.14.8";
+            if(String.IsNullOrWhiteSpace(agent))agent=null;
+            else{
+                if(agent.Length>192||agent.Any(ch=>ch<' '||ch>'~')||!client.DefaultRequestHeaders.UserAgent.TryParseAdd(agent))
+                    throw new SubscriptionError("Проверьте User-Agent. Допустима одна строка до 192 символов ASCII.");
+                client.DefaultRequestHeaders.UserAgent.Clear();
+            }
+            bool retried=false;
             string hwid=sendHwid?settings.DeviceId(original):null;
             for(int i=0;i<5;i++){
                 if(url.Scheme!="https"||url.UserInfo!="")throw new FormatException();
                 using(var request=new HttpRequestMessage(HttpMethod.Get,url)){
+                bool sameOrigin=original.IdnHost==url.IdnHost&&original.Port==url.Port;
+                request.Headers.UserAgent.ParseAdd(agent!=null?(sameOrigin?agent:standard):(preferCore?core:standard));
                 if(sendHwid){
-                    if(original.IdnHost!=url.IdnHost||original.Port!=url.Port)
+                    if(!sameOrigin)
                         throw new SubscriptionError("Ссылка перенаправляет на другой домен или порт. HWID туда не отправлен. Используйте прямую ссылку провайдера.");
                     request.Headers.Add("x-hwid",hwid);
                     request.Headers.Add("x-device-os","Windows");
@@ -253,6 +265,12 @@ public class Import {
                     if(Flag(r,"x-hwid-max-devices-reached")||Flag(r,"x-hwid-limit"))throw new SubscriptionError(LimitReached);
                     if(Flag(r,"x-hwid-not-supported"))throw new SubscriptionError(sendHwid?Refused:NeedId);
                     if((int)r.StatusCode>=300&&(int)r.StatusCode<400&&r.Headers.Location!=null){url=new Uri(url,r.Headers.Location);continue;}
+                    if(r.StatusCode==HttpStatusCode.NotFound){
+                        if(agent==null&&!retried&&i<4){
+                            retried=true;preferCore=!preferCore;url=original;continue;
+                        }
+                        throw new SubscriptionError("HTTP 404. Проверьте ссылку и срок подписки. Если провайдер указал User-Agent, введите его в параметрах подписки.");
+                    }
                     r.EnsureSuccessStatusCode();
                     using(var stream=await r.Content.ReadAsStreamAsync())
                     using(var buf=new MemoryStream()){
@@ -263,7 +281,8 @@ public class Import {
                         Feed f;
                         try{f=await Task.Run(()=>Parse(Encoding.UTF8.GetString(buf.ToArray())));}
                         catch(SubscriptionError err){if(sendHwid&&err.Message==NeedId)throw new SubscriptionError(Refused);throw;}
-                        f.Name=original.IdnHost;f.ProviderTitle=ReadTitle(r);f.Url=s;f.SendHwid=sendHwid;return f;
+                        f.Name=original.IdnHost;f.ProviderTitle=ReadTitle(r);f.Url=s;f.SendHwid=sendHwid;
+                        f.UserAgent=agent;f.PreferCore=agent==null&&preferCore;return f;
                     }
                 }
                 }

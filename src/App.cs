@@ -107,7 +107,7 @@ partial class App:Form {
             security=n.Outbound.ContainsKey("tls")?(((Map)n.Outbound["tls"]).ContainsKey("reality")?"reality":"tls"):"none"
         })).ToArray();
         var groups=c.Feeds.Select((f,i)=>new{index=i,title=f.Title,count=f.Nodes.Count}).ToArray();
-        var sources=c.Feeds.Select((f,i)=>new{index=i,host=f.Name,remote=f.Url!=null,enabled=f.SendHwid,count=f.Nodes.Count}).Where(f=>f.remote).ToArray();
+        var sources=c.Feeds.Select((f,i)=>new{index=i,host=f.Name,remote=f.Url!=null,enabled=f.SendHwid,agent=f.UserAgent,count=f.Nodes.Count}).Where(f=>f.remote).ToArray();
         Send(new{action,notice,groups,sources,version=Updates.Label,update=UpdateState(),profiles,selected=Id(c.FeedIndex,c.ServerIndex),appearance=c.Appearance,
             rules=new{enabled=c.Split},routing=c.Routing,admin=Admin,tray=c.Minimize,mode=c.Tun?"tun":"proxy",port=c.Port,
             phase=starting?"starting":core!=null?"online":"idle",since,rate,ip,ipPending,pings,pending,apps,testing,diagnostic,
@@ -157,7 +157,7 @@ partial class App:Form {
         }
     }
     internal Func<HttpMessageHandler> TestProvider {get;set;}
-    async Task ReadFeeds(string link,bool useId=false){
+    async Task ReadFeeds(string link,bool useId=false,string agent=null){
         importing=true;report=null;Post("importing");
         try{
             int ok=0,bad=0,skipped=0,total=0;
@@ -167,7 +167,8 @@ partial class App:Form {
                 Feed f;
                 var saved=c.Feeds.FirstOrDefault(x=>x.Url==value);
                 bool enabled=link==null?saved!=null&&saved.SendHwid:useId;
-                try{f=await Import.Load(value,c,enabled,testMode&&TestProvider!=null?TestProvider():null);}
+                try{f=await Import.Load(value,c,enabled,testMode&&TestProvider!=null?TestProvider():null,
+                    link==null&&saved!=null?saved.UserAgent:agent,saved!=null&&saved.PreferCore);}
                 catch(SubscriptionError err){reason=err.Message;bad++;continue;}
                 catch{bad++;continue;}
                 var prev=Selected;
@@ -299,7 +300,7 @@ partial class App:Form {
         if(core!=null&&cmd!="select"){Post("error","Сначала отключите соединение.");return;}
         if(pending&&(cmd=="select"||cmd=="remove"||cmd=="import"||cmd=="hwid"||cmd=="forgetEmpty"||cmd=="refreshSubscriptions")){Post("error","Идёт проверка задержки.");return;}
         switch(cmd){
-            case "import":await ReadFeeds(Import.S(m,"link"),m.ContainsKey("hwid")&&(bool)m["hwid"]);return;
+            case "import":await ReadFeeds(Import.S(m,"link"),m.ContainsKey("hwid")&&(bool)m["hwid"],Import.S(m,"agent"));return;
             case "forgetEmpty":{
                 int i=Convert.ToInt32(m["index"]);
                 if(c.Feeds[i].Nodes.Count!=0)throw new InvalidOperationException();
@@ -309,8 +310,9 @@ partial class App:Form {
             case "hwid":{
                 var f=c.Feeds[Convert.ToInt32(m["index"])];
                 if(f.Url==null)throw new FormatException();
-                f.SendHwid=(bool)m["enabled"];c.Save();
-                if(f.SendHwid)await ReadFeeds(f.Url,true);
+                bool enable=(bool)m["enabled"];
+                if(!enable&&f.SendHwid){f.SendHwid=false;c.Save();}
+                if(m.ContainsKey("agent")||enable)await ReadFeeds(f.Url,enable,m.ContainsKey("agent")?Import.S(m,"agent"):f.UserAgent);
                 else Post("hwidSaved","Отправка HWID выключена для этой подписки.");
                 return;
             }

@@ -434,7 +434,7 @@ body{background:radial-gradient(ellipse at 72% 0,#18181d,transparent 58%),#0a0a0
   </div>
   <div class="tools"><input type="search" id="findServer" placeholder="Поиск сервера или подписки" aria-label="Поиск сервера или подписки"><select id="sortServer" aria-label="Сортировка"><option value="saved">По порядку</option><option value="name">По названию</option><option value="ping">По задержке</option></select></div>
   <div class="filterrow"><div id="deviceBar" hidden>
-    <button class="btn soft" type="button" id="deviceOpen">HWID подписок</button>
+    <button class="btn soft" type="button" id="deviceOpen">Параметры подписок</button>
     <span id="deviceSummary" class="help" style="margin-left:10px"></span>
   </div>
   <span id="probeState" role="status"></span>
@@ -471,6 +471,11 @@ body{background:radial-gradient(ellipse at 72% 0,#18181d,transparent 58%),#0a0a0
       <span class="rule-chip" id="russianStatus"></span>
       <button class="route-toggle" id="russianToggle" type="button" role="switch" aria-label="Российские сайты через VPN" aria-describedby="russianHelp" aria-checked="false"></button>
     </span>
+  </div>
+  <div class="routing-region" id="musicCard">
+    <span class="route-icon" aria-hidden="true" style="color:#ffcf54;font-size:23px">♫</span>
+    <span><strong>Яндекс Музыка без VPN</strong><small>Музыка и потоки Яндекса пойдут напрямую. В TUN это касается всего приложения. Правило действует первым.</small></span>
+    <span class="region-controls"><button class="route-toggle" id="musicToggle" type="button" role="switch" aria-label="Яндекс Музыка без VPN" aria-checked="false"></button></span>
   </div>
   <div id="routingSplit" hidden>
     <div class="routing-actions">
@@ -576,14 +581,17 @@ body{background:radial-gradient(ellipse at 72% 0,#18181d,transparent 58%),#0a0a0
 </dialog>
 
 <dialog class="modal route-modal" id="deviceDialog" aria-labelledby="deviceTitle">
-  <div class="rowhead"><h2 id="deviceTitle">HWID подписки</h2><button class="iconbtn" data-close="deviceDialog" aria-label="Закрыть"><svg><use href="#close"/></svg></button></div>
+  <div class="rowhead"><h2 id="deviceTitle">Параметры подписки</h2><button class="iconbtn" data-close="deviceDialog" aria-label="Закрыть"><svg><use href="#close"/></svg></button></div>
   <p class="help" id="deviceHint"></p>
   <label for="deviceSource">Провайдер</label>
   <select id="deviceSource" style="width:100%"></select>
+  <label for="deviceAgent" style="margin-top:12px">User-Agent от провайдера</label>
+  <input id="deviceAgent" type="text" placeholder="Автоматически" autocomplete="off" spellcheck="false" maxlength="192" style="width:100%"/>
+  <label style="display:flex;align-items:center;gap:8px;margin-top:12px"><input type="checkbox" id="deviceConsent" style="width:16px;height:16px"/>Отправлять HWID</label>
   <p class="help" style="margin:14px 0">При включении клиент отправит этому провайдеру постоянный ID установки и обновит подписку. Это может занять место в лимите устройств.</p>
   <button type="button" class="btn soft" id="forgetEmpty" hidden>Удалить пустую подписку</button>
   <p class="error-text" id="deviceError" role="status"></p>
-  <div class="actions"><button type="button" class="btn soft" data-close="deviceDialog">Закрыть</button><button type="button" class="btn soft" id="deviceOff">Выключить</button><button type="button" class="btn" id="deviceApply">Включить и обновить</button></div>
+  <div class="actions"><button type="button" class="btn soft" id="deviceOff">Отключить HWID</button><button type="button" class="btn" id="deviceApply">Сохранить и обновить</button></div>
 </dialog>
 <dialog class="modal activation" id="importDialog" aria-labelledby="importTitle">
   <span class="about-logo"><img src="/brand/ping.png" alt=""></span>
@@ -593,6 +601,8 @@ body{background:radial-gradient(ellipse at 72% 0,#18181d,transparent 58%),#0a0a0
     <label for="key">Ссылка или список серверов</label>
     <textarea id="key" placeholder="https://…" required spellcheck="false" autocomplete="off" maxlength="4194304" style="min-height:44px;height:48px;max-height:180px;resize:vertical"></textarea>
     <div id="hwidChoice" hidden style="margin-top:12px">
+      <label for="importAgent">User-Agent от провайдера (необязательно)</label>
+      <input id="importAgent" type="text" placeholder="Автоматически" autocomplete="off" spellcheck="false" maxlength="192" style="width:100%;margin-bottom:12px"/>
       <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:0"><input type="checkbox" id="hwidConsent" style="width:16px;height:16px;padding:0;accent-color:#c5c6e0"/>Отправлять HWID</label>
       <p class="help" id="hwidNotice" style="margin:5px 0 0"></p>
     </div>
@@ -740,6 +750,7 @@ $('railAccess').onclick = () => {
 
 function syncConsent(){
   const raw=$('key').value.trim();
+  $('importAgent').value='';
   $('hwidConsent').checked=false;
   $('hwidChoice').hidden=true;
   if(!/^https:\/\/[^\s]+$/i.test(raw))return;
@@ -754,10 +765,11 @@ $('key').addEventListener('input',syncConsent);
 function pickedSource(){return state.sources?.find(x=>x.index===Number($('deviceSource').value));}
 function deviceDetails(){
   const src=pickedSource();if(!src)return;
-  $('deviceHint').textContent=src.count===0?'Вместо серверов провайдер вернул служебные сообщения. Можно повторить запрос с HWID.':'Выберите подписку, для которой нужно изменить отправку HWID.';
+  $('deviceHint').textContent=src.count===0?'Вместо серверов провайдер вернул служебные сообщения. Можно повторить запрос с HWID.':'Оставьте User-Agent пустым для автоматического выбора.';
   $('deviceOff').hidden=!src.enabled;
   $('forgetEmpty').hidden=src.count!==0;
-  $('deviceApply').textContent=src.enabled?'Обновить с HWID':'Включить и обновить';
+  $('deviceConsent').checked=src.enabled;
+  $('deviceAgent').value=src.agent||'';
   $('deviceError').textContent='';
 }
 function openDevice(){
@@ -774,16 +786,16 @@ $('forgetEmpty').onclick=()=>{
 };
 $('deviceSource').onchange=deviceDetails;
 $('deviceOff').onclick=()=>send('hwid',{index:pickedSource().index,enabled:false});
-$('deviceApply').onclick=()=>send('hwid',{index:pickedSource().index,enabled:true});
+$('deviceApply').onclick=()=>send('hwid',{index:pickedSource().index,enabled:$('deviceConsent').checked,agent:$('deviceAgent').value.trim()});
 function showDevices(s){
   const sources=s.sources||[];
   $('deviceBar').hidden=!sources.length;
   $('deviceSummary').textContent=sources.some(x=>!x.count)?'Есть подписки без доступных серверов.':'С HWID: '+sources.filter(x=>x.enabled).length+' из '+sources.length;
-  $('forgetEmpty').disabled=$('deviceSource').disabled=$('deviceApply').disabled=$('deviceOff').disabled=!!s.importing;
+  $('deviceAgent').disabled=$('deviceConsent').disabled=$('forgetEmpty').disabled=$('deviceSource').disabled=$('deviceApply').disabled=$('deviceOff').disabled=!!s.importing;
   if(!$('deviceDialog').open)return;
   if(s.action==='imported'||s.action==='hwidSaved')$('deviceDialog').close();
   if(s.action==='importing')$('deviceError').textContent='Обновляем подписку…';
-  if(s.action==='importError'||s.action==='error'){deviceDetails();$('deviceError').textContent=s.notice;}
+  if(s.action==='importError'||s.action==='error'){$('deviceError').textContent=s.notice;}
 }
 function openImport(forRefresh = false) {
   syncConsent();
@@ -809,7 +821,7 @@ const routeId=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2
 const routeProfile=()=>routingDraft?.profiles.find(p=>p.id===routingDraft.activeId);
 const snapshot=()=>JSON.stringify([routingDraft,routingEnabled]);
 const changed=()=>!!routingDraft&&snapshot()!==routingBaseline;
-const makeProfile=(name)=>({id:routeId(),name,russianSites:false,entries:[]});
+const makeProfile=(name)=>({id:routeId(),name,russianSites:false,musicDirect:false,entries:[]});
 const makeRule=(kind,name,values)=>({id:routeId(),kind,name,values,enabled:true,via:'vpn'});
 const textLine=(text)=>text.trim().slice(0,70);
 const ruleType={domain:'Домены',process:'Процессы',service:'Сервис'};
@@ -837,7 +849,7 @@ function routingLockStatus(){
   const busy=locked();
   document.querySelectorAll('[data-route-mode]').forEach(b=>{b.disabled=busy||!routingDraft;b.setAttribute('aria-pressed',String((b.dataset.routeMode==='split')===routingEnabled));});
   $('routingLock').hidden=!busy;$('routingAdmin').hidden=state.admin!==false;
-  ['openApps','routingPreset','importRules','addRule','editProfile','addProfile','russianToggle','routeProfile'].forEach(id=>routeButton(id,busy||!routingDraft));
+  ['openApps','routingPreset','importRules','addRule','editProfile','addProfile','russianToggle','musicToggle','routeProfile'].forEach(id=>routeButton(id,busy||!routingDraft));
   routeButton('exportRules',!routingDraft);
   routeButton('deleteProfile',busy||!routingDraft||routingDraft.profiles.length<2);
   routeButton('applyRoutes',busy||!changed());
@@ -851,6 +863,7 @@ function renderRouting(){
   const p=routeProfile();if(!p)return;
   const select=$('routeProfile');select.replaceChildren(...routingDraft.profiles.map(profile=>new Option(profile.name,profile.id,false,profile.id===p.id)));
   $('routingCount').textContent=p.entries.length;
+  $('musicToggle').setAttribute('aria-checked',String(p.musicDirect===true));
   $('russianToggle').setAttribute('aria-checked',String(p.russianSites));
   $('russianStatus').textContent=p.russianSites?'Через VPN':'Без VPN';
   $('russianStatus').classList.toggle('on',p.russianSites);
@@ -1051,6 +1064,7 @@ $('routingPreset').onclick=()=>{
   renderRouting();$('routingPreset').disabled=true;
   send('saveRouting',{routing:routingDraft,enabled:routingEnabled});
 };
+$('musicToggle').onclick=()=>{if(!locked()){const p=routeProfile();p.musicDirect=!p.musicDirect;renderRouting();$('musicToggle').focus();}};
 $('russianToggle').onclick=()=>{if(!locked()){const p=routeProfile();p.russianSites=!p.russianSites;renderRouting();$('russianToggle').focus();}};
 $('routingSearch').oninput=renderRoutingRows;
 $('routeProfile').onchange=e=>{if(!locked()){routingDraft.activeId=e.target.value;renderRouting();$('routeProfile').focus();}};
@@ -1077,6 +1091,7 @@ $('rulesFile').onchange=async e=>{
       let name=base,i=2;while(existing.has(name.toLowerCase()))name=base+' ('+(i++)+')';
       existing.add(name);
       const p=makeProfile(name);p.russianSites=source.russianSites===true&&source.appsOnly!==true;
+      p.musicDirect=source.musicDirect===true&&source.appsOnly!==true;
       if(!Array.isArray(source.entries))throw Error('У профиля нет списка правил.');
       p.entries=source.entries.map(raw=>{
         if(!Object.hasOwn(ruleType,raw.kind)||!Array.isArray(raw.values)||!raw.values.every(v=>typeof v==='string'))throw Error('В файле есть правило неизвестного формата.');
@@ -1382,7 +1397,7 @@ $('importForm').onsubmit=e=>{
   e.preventDefault();
   const link=$('key').value.trim();
   $('importBtn').disabled=true;
-  send('import',{link,hwid:!$('hwidChoice').hidden&&$('hwidConsent').checked});
+  send('import',{link,agent:$('importAgent').value.trim(),hwid:!$('hwidChoice').hidden&&$('hwidConsent').checked});
 };
 $('removeConfirm').onclick=()=>send('remove',{id:target});
 $('test').onclick=()=>send('test');setInterval(clock,500);document.addEventListener("visibilitychange",clock);

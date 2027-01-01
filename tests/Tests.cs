@@ -15,7 +15,8 @@ class Tests {
     [STAThread] public static void Main(string[] args){
         if(!args.Contains("--ui"))Console.InputEncoding=new UTF8Encoding(true);
         if(args.Contains("--live")){
-            var last=Updates.Latest(new Version(1,1,1,0));
+            ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
+            var last=Updates.Latest(new Version(1,1,2,0));
             Assert(last!=null&&last.Version==Updates.Current);
             Updates.Verify(Path.GetFullPath("build/PlusInternet.exe"),last);
             var file=Updates.Download(last,Path.GetFullPath("build"));
@@ -31,6 +32,8 @@ class Tests {
         string a="vless://"+id+"@example.com:443?security=tls&type=ws&host=edge.example.com&path=%2Fws#Test";
         string b="trojan://abc@example.com:443?security=tls&type=grpc&serviceName=test";
         CheckHwid(a);
+        CheckAgents(a);
+        CheckMusic(Import.Parse(a).Nodes.Single());
         var links=new[]{a,b,
             "[{\"remarks\":\"Example\",\"outbounds\":[{\"protocol\":\"vless\",\"settings\":{\"vnext\":[{\"address\":\"example.com\",\"port\":443,\"users\":[{\"id\":\""+id+"\"}]}]},\"streamSettings\":{\"network\":\"ws\",\"security\":\"tls\",\"wsSettings\":{\"path\":\"/ws\"}}}]}]","ss://"+B64("aes-128-gcm:abc")+"@example.com:443","hy2://pass@example.com:443","tuic://"+id+":pass@example.com:443",
             "vmess://"+B64("{\"ps\":\"test\",\"add\":\"example.com\",\"port\":\"443\",\"id\":\""+id+"\",\"net\":\"ws\",\"tls\":\"tls\"}"),
@@ -111,6 +114,63 @@ class Tests {
             return Task.FromResult(Respond(req));
         }
     }
+    static void CheckMusic(Node node){
+        foreach(var split in new[]{true,false})foreach(var tun in new[]{true,false}){
+            var s=Settings.Fresh();s.Split=split;s.Tun=tun;s.RussianVpn=true;s.CustomVpn="yandex.net";
+            Assert(!Engine.Config(s,node).Contains("cloudcdn-"));
+            s.Routing.profiles[0].musicDirect=true;
+            var json=Engine.Config(s,node);
+            Engine.Validate(json,Console.WriteLine);
+            foreach(string section in new[]{"route","dns"}){
+                var root=(System.Collections.Generic.Dictionary<string,object>)Settings.Json().DeserializeObject(json);
+                var rules=(object[])((System.Collections.Generic.Dictionary<string,object>)root[section])["rules"];
+                string target=section=="dns"?"server":"outbound";
+                var relevant=rules.Cast<System.Collections.Generic.Dictionary<string,object>>()
+                    .Where(r=>r.ContainsKey("domain_suffix")||r.ContainsKey("domain_regex")).ToArray();
+                var domains=(object[])relevant[0]["domain_suffix"];
+                Assert(domains.Contains("music.yandex.net")&&domains.Contains("strm.yandex.net"));
+                Assert((string)relevant[0][target]==(section=="dns"?"local":"direct"));
+                Assert(relevant[1].ContainsKey("domain_regex")&&relevant[1][target].Equals(relevant[0][target]));
+                Assert((string)relevant[2][target]==(section=="dns"?"remote":"vpn"));
+            }
+            Assert(json.Contains("Яндекс Музыка.exe")==tun);
+        }
+        Console.WriteLine("Music routing and DNS precedence OK");
+    }
+    static void CheckAgents(string link){
+        var settings=Settings.Fresh();const string url="https://sub.example.com/a";int count=0;
+        var provider=new Provider{Respond=req=>{
+            count++;Assert(!req.Headers.Contains("x-hwid"));
+            if(req.Headers.UserAgent.ToString().StartsWith("PlusInternetOpen/"))return new HttpResponseMessage(HttpStatusCode.NotFound);
+            Assert(req.Headers.UserAgent.ToString()=="sing-box/1.14.8");
+            return new HttpResponseMessage(HttpStatusCode.OK){Content=new StringContent(link)};
+        }};
+        var f=Import.Load(url,settings,false,provider).GetAwaiter().GetResult();
+        Assert(f.PreferCore&&count==2&&f.Nodes.Count==1);
+        Import.Load(url,settings,false,provider,null,f.PreferCore).GetAwaiter().GetResult();
+        Assert(count==3);
+        foreach(var code in new[]{401,403,404,429}){
+            count=0;provider.Respond=req=>{count++;return new HttpResponseMessage((HttpStatusCode)code);};
+            try{Import.Load(url,settings,false,provider).GetAwaiter().GetResult();throw new Exception("HTTP error ignored");}
+            catch(SubscriptionError e){Assert(code==404&&e.Message.Contains("404"));}
+            catch(HttpRequestException){Assert(code!=404);}
+            Assert(count==(code==404?2:1));
+        }
+        count=0;
+        try{Import.Load(url,settings,false,provider,"Bad\r\nX-Header: value").GetAwaiter().GetResult();throw new Exception("Invalid UA");}
+        catch(SubscriptionError){Assert(count==0);}
+        provider.Respond=req=>{
+            count++;
+            if(count==1){
+                Assert(req.Headers.UserAgent.ToString()=="Example/2");
+                var move=new HttpResponseMessage(HttpStatusCode.Redirect);move.Headers.Location=new Uri("https://cdn.example.com/b");return move;
+            }
+            Assert(req.Headers.UserAgent.ToString().StartsWith("PlusInternetOpen/"));
+            return new HttpResponseMessage(HttpStatusCode.OK){Content=new StringContent(link)};
+        };
+        Assert(Import.Load(url,settings,false,provider,"Example/2").GetAwaiter().GetResult().UserAgent=="Example/2"&&count==2);
+        Console.WriteLine("Subscription User-Agent fallback OK");
+    }
     static void CheckHwid(string link){
         var settings=Settings.Fresh();
         const string url="https://sub.example.com/a";
@@ -159,7 +219,8 @@ class Tests {
         }finally{if(File.Exists(Settings.TestPath))File.Delete(Settings.TestPath);}
     }
     static void CheckUpdater(){
-        string meta="v1.10.0\nfalse\nfalse\nPlusInternet.exe\n123\n50000000\nsha256:"+new string('a',64)+"\n";
+        string meta=Settings.Json().Serialize(new{tag_name="v1.10.0",draft=false,prerelease=false,
+            assets=new[]{new{name="PlusInternet.exe",id=123L,size=50000000,digest="sha256:"+new string('a',64)}}});
         var newer=Updates.Parse(meta,new Version(1,9,0,0));Assert(newer.Label=="1.10.0");
         Assert(Updates.Parse(meta,newer.Version)==null);
         Assert(Updates.Parse(meta,new Version(2,0,0,0))==null);
@@ -227,9 +288,9 @@ class Tests {
                 await web.ExecuteScriptAsync("send('disconnect')");
                 await System.Threading.Tasks.Task.Delay(500);
                 Assert(await web.ExecuteScriptAsync("state.phase==='idle'&&$('elapsed').textContent==='—'")=="true");
-                await web.ExecuteScriptAsync("document.querySelector('[data-route-mode=split]').click();routeProfile().entries=[];renderRouting();$('routingPreset').click()");
+                await web.ExecuteScriptAsync("document.querySelector('[data-route-mode=split]').click();routeProfile().entries=[];renderRouting();$('musicToggle').click();$('routingPreset').click()");
                 await Task.Delay(500);
-                Assert(Settings.Load().Rules.Length==14&&Settings.Load().Split);
+                Assert(Settings.Load().Rules.Length==14&&Settings.Load().Split&&Settings.Load().Routing.profiles[0].musicDirect);
                 await web.ExecuteScriptAsync("$('routingPreset').click()");
                 Assert(await web.ExecuteScriptAsync("!changed()&&routeProfile().entries.length===14&&!document.querySelector('dialog[open]')")=="true");
                 Assert(await web.ExecuteScriptAsync("state.update.enabled===true")=="true");
@@ -258,9 +319,9 @@ class Tests {
                 await web.ExecuteScriptAsync("$('deviceOff').click()");
                 await Task.Delay(300);
                 Assert(!Settings.Load().Feeds.Last().SendHwid);
-                await web.ExecuteScriptAsync("$('deviceOpen').click();$('deviceApply').click()");
+                await web.ExecuteScriptAsync("$('deviceOpen').click();$('deviceConsent').click();$('deviceAgent').value='Example/2';$('deviceApply').click()");
                 await Task.Delay(600);
-                Assert(Settings.Load().Feeds.Last().SendHwid);
+                Assert(Settings.Load().Feeds.Last().SendHwid&&Settings.Load().Feeds.Last().UserAgent=="Example/2");
                 Assert(await web.ExecuteScriptAsync("state.profiles.length===2&&!$('deviceDialog').open")=="true");
                 await web.ExecuteScriptAsync("showPage('servers');state.groups[0].title='Nord · личная';state.groups[1].title='Travel';state.profiles[1].name='Япония';state.profiles.push({...state.profiles[0],name:'Латвия',id:'0-1'},{...state.profiles[1],name:'Нидерланды',id:'1-1'});state.pings={'0-0':{samples:[181,198,224],median:198},'0-1':{samples:[],error:'TLS'},'1-0':{samples:[219,254,338],median:254}};renderList()");
                 await Task.Delay(550);

@@ -18,7 +18,6 @@ partial class App {
     }
     async Task CheckRelease(bool manual){
         if(checking||installing||testMode||staged!=null)return;
-        if(!File.Exists(Updates.Cli)){UpdateMessage("error","Для приватных релизов нужен GitHub CLI. Установите его и выполните gh auth login.");return;}
         if(!File.Exists(Updates.Launcher)){UpdateMessage("error","Откройте приложение через PlusInternet.exe.");return;}
         // Elevated sessions can check and stage releases, but must confirm installation.
         checking=true;
@@ -35,7 +34,7 @@ partial class App {
             }
         }catch(UnauthorizedAccessException){status="error";message="Нет доступа к папке приложения. Переместите EXE в свою папку.";}
         catch(InvalidDataException){status="error";message="Релиз не прошёл проверку. Текущая версия сохранена.";}
-        catch{status="error";message="GitHub недоступен. Проверьте сеть и вход в GitHub CLI с доступом к LNNKD/Plus-Internet-Open.";}
+        catch{status="error";message="GitHub недоступен. Проверьте соединение или повторите попытку позже.";}
         finally{checking=false;UpdateMessage(status,message);}
     }
     async Task InstallRelease(){

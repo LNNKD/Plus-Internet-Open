@@ -6,7 +6,8 @@ using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
-using System.Threading.Tasks;
+using System.Threading;
+using System.Net.Http;
 
 internal sealed class Release {
     internal Version Version;
@@ -19,56 +20,69 @@ internal static class Updates {
     internal static readonly Version Current=Assembly.GetExecutingAssembly().GetName().Version;
     internal static string Label {get{return Current.ToString(3);}}
     internal static readonly string Launcher=Environment.GetEnvironmentVariable("PLUS_OPEN_LAUNCHER");
-    const string Api="api --hostname github.com repositories/1520442516/releases/";
+    const string Api="https://api.github.com/repositories/1520442516/releases/";
     const long Max=180L*1024*1024;
-    internal static string Cli {
-        get{return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"GitHub CLI","gh.exe");}
+    sealed class Metadata {
+        public string tag_name {get;set;}
+        public bool? draft {get;set;}
+        public bool? prerelease {get;set;}
+        public Asset[] assets {get;set;}
     }
-    // Read only the fixed repository ID. No credential lookup or shell expansion in the app.
-    static void Get(string args,Stream output,long maximum,int timeout){
-        var info=new ProcessStartInfo(Cli,Api+args){
-            UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,
-            RedirectStandardOutput=true,RedirectStandardError=true,
-            WorkingDirectory=Path.GetDirectoryName(Cli)
-        };
-        info.EnvironmentVariables["GH_PROMPT_DISABLED"]="1";
-        info.EnvironmentVariables["GH_NO_UPDATE_NOTIFIER"]="1";
-        info.EnvironmentVariables["NO_COLOR"]="1";
-        using(var p=Process.Start(info)){
-            p.StandardInput.Close();
-            p.BeginErrorReadLine();
-            using(var watchdog=new System.Threading.Timer(o=>{try{if(!p.HasExited)p.Kill();}catch{}},null,timeout,-1)){
-                try{
-                    byte[] b=new byte[65536];int n;long total=0;
-                    var stream=p.StandardOutput.BaseStream;
-                    while((n=stream.Read(b,0,b.Length))>0){
-                        if((total+=n)>maximum)throw new InvalidDataException();
-                        output.Write(b,0,n);
+    sealed class Asset {
+        public string name {get;set;}
+        public long id {get;set;}
+        public long size {get;set;}
+        public string digest {get;set;}
+    }
+    // Public releases only. Never load GitHub credentials or follow arbitrary redirects.
+    static void Get(string resource,Stream output,long maximum,int timeout){
+        var uri=new Uri(Api+resource);
+        using(var client=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false,UseDefaultCredentials=false}))
+        using(var stop=new CancellationTokenSource(timeout)){
+            client.Timeout=TimeSpan.FromMilliseconds(timeout);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("PlusInternetOpen/"+Label);
+            client.DefaultRequestHeaders.Accept.ParseAdd(resource=="latest"?"application/vnd.github+json":"application/octet-stream");
+            for(int i=0;i<5;i++){
+                if(uri.Scheme!="https"||!uri.IsDefaultPort||uri.UserInfo!=""||
+                    (uri.IdnHost!="api.github.com"&&uri.IdnHost!="github.com"&&uri.IdnHost!="release-assets.githubusercontent.com"))
+                    throw new InvalidDataException();
+                using(var response=client.GetAsync(uri,HttpCompletionOption.ResponseHeadersRead,stop.Token).GetAwaiter().GetResult()){
+                    if((int)response.StatusCode>=300&&(int)response.StatusCode<400&&response.Headers.Location!=null){
+                        uri=new Uri(uri,response.Headers.Location);continue;
                     }
-                    p.WaitForExit();
-                    if(p.ExitCode!=0)throw new IOException();
-                }finally{if(!p.HasExited)p.Kill();}
+                    response.EnsureSuccessStatusCode();
+                    if(response.Content.Headers.ContentLength>maximum)throw new InvalidDataException();
+                    using(var stream=response.Content.ReadAsStreamAsync().GetAwaiter().GetResult())
+                    using(stop.Token.Register(stream.Dispose)){
+                        byte[] b=new byte[65536];int n;long total=0;
+                        while((n=stream.Read(b,0,b.Length))>0){
+                            if((total+=n)>maximum)throw new InvalidDataException();
+                            output.Write(b,0,n);
+                        }
+                        stop.Token.ThrowIfCancellationRequested();
+                        return;
+                    }
+                }
             }
         }
+        throw new IOException();
     }
     internal static Release Parse(string text,Version current){
-        string[] v=text.TrimEnd('\r','\n').Replace("\r","").Split('\n');
-        if(v.Length<3||v[1]!="false"||v[2]!="false"||!Regex.IsMatch(v[0],@"^v[0-9]+\.[0-9]+\.[0-9]+$"))throw new InvalidDataException();
-        var ver=Version.Parse(v[0].Substring(1)+".0");
+        var meta=Settings.Json().Deserialize<Metadata>(text);
+        if(meta==null||meta.draft!=false||meta.prerelease!=false||meta.assets==null||
+            !Regex.IsMatch(meta.tag_name??"",@"\Av[0-9]+\.[0-9]+\.[0-9]+\z"))throw new InvalidDataException();
+        var ver=Version.Parse(meta.tag_name.Substring(1)+".0");
         if(ver<=current)return null;
-        Release found=null;
-        for(int i=3;i+3<v.Length;i+=4){
-            if(v[i]!="PlusInternet.exe")continue;
-            if(found!=null||!Regex.IsMatch(v[i+3],"^sha256:[0-9a-f]{64}$"))throw new InvalidDataException();
-            found=new Release{Version=ver,Asset=long.Parse(v[i+1]),Size=long.Parse(v[i+2]),Digest=v[i+3].Substring(7)};
-            if(found.Asset<=0||found.Size<=0||found.Size>Max)throw new InvalidDataException();
-        }
-        if(found==null)throw new InvalidDataException();
-        return found;
+        var files=meta.assets.Where(a=>a!=null&&a.name=="PlusInternet.exe").ToArray();
+        if(files.Length!=1)throw new InvalidDataException();
+        var file=files[0];
+        if(file.id<=0||file.size<=0||file.size>Max||!Regex.IsMatch(file.digest??"",@"\Asha256:[0-9a-f]{64}\z"))
+            throw new InvalidDataException();
+        return new Release{Version=ver,Asset=file.id,Size=file.size,Digest=file.digest.Substring(7)};
     }
     internal static Release Latest(Version current){
         using(var result=new MemoryStream()){
-            Get("latest --jq \".tag_name, .draft, .prerelease, (.assets[] | .name,.id,.size,.digest)\"",result,65536,25000);
+            Get("latest",result,1024*1024,25000);
             return Parse(Encoding.UTF8.GetString(result.ToArray()),current);
         }
     }
@@ -81,7 +95,7 @@ internal static class Updates {
     internal static string Download(Release r,string directory){
         var path=Path.Combine(directory,".plus-"+Guid.NewGuid().ToString("N")+".exe");
         using(var f=new FileStream(path,FileMode.CreateNew,FileAccess.Write,FileShare.None)){
-            try{Get("assets/"+r.Asset+" -H Accept:application/octet-stream",f,r.Size,240000);}
+            try{Get("assets/"+r.Asset,f,r.Size,240000);}
             catch{f.Close();Discard(path);throw;}
         }
         try{Verify(path,r);return path;}catch{Discard(path);throw;}
